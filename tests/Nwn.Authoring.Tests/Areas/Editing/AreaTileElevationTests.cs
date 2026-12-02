@@ -241,6 +241,41 @@ public sealed class AreaTileElevationTests
     }
 
     [TestMethod]
+    public void TheBrushCanSettleALoneLiftedTileFromAnyOfItsCorners()
+    {
+        var tileset = CliffTileset();
+        var brush = TilePaletteBuilder.Build(tileset).Categories.SelectMany(category => category.Entries)
+            .Single(entry => entry.IsElevation);
+        foreach (var (column, row) in new[] { (1, 1), (2, 1), (1, 2), (2, 2) })
+        {
+            using var documents = CreateSession(3, 3);
+            var area = new AreDocument(documents.Area.Document);
+            documents.ExecuteArea("Lift alone", () => AreaTiles.SetHeightLevel(area, 1, 1, 1));
+            var editor = new AreaTileEditor(documents, _ => tileset);
+            Assert.IsTrue(editor.Arm(brush));
+
+            Assert.AreEqual(AreaTileEditOutcome.Changed, editor.CommitSecondaryAt(column, row),
+                $"lowering corner vertex ({column},{row}) of the lifted tile");
+        }
+    }
+
+    [TestMethod]
+    public void APaletteForATilesetWithNegativeCornerHeightsStillOffersTheBrush()
+    {
+        var sunken = new TilesetDefinition
+        {
+            Floor = "Grass",
+            Terrains = [new TerrainDefinition("Grass", null, null)],
+            Tiles = [Tile("Grass"), Tile("Grass", topLeft: -1)]
+        };
+
+        var brush = TilePaletteBuilder.Build(sunken).Categories.SelectMany(category => category.Entries)
+            .Single(entry => entry.IsElevation);
+
+        Assert.AreEqual(1, brush.TileIds.Single());
+    }
+
+    [TestMethod]
     public void MaxCornerRiseReadsTheTallestTile()
     {
         Assert.AreEqual(1, TilePainter.MaxCornerRise(CliffTileset()));

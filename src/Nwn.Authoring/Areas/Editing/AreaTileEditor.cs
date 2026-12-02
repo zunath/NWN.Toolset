@@ -91,7 +91,8 @@ public sealed partial class AreaTileEditor
             return AreaTileEditOutcome.Rejected;
 
         // Without a readable tileset nothing can be re-solved, so the cell alone moves, as before.
-        // With one, its neighbours become the tileset's cliff pieces, or the change is refused.
+        // With one, its neighbours become the tileset's cliff pieces, or the change is refused -
+        // including on a tileset with no height transitions, where a lifted tile could only float.
         var tileset = ResolveTileset(are);
         IReadOnlyList<TileElevationChange>? changes = null;
         if (tileset != null)

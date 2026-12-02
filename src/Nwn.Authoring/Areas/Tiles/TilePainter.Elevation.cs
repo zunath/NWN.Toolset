@@ -31,13 +31,18 @@ namespace Nwn.Authoring.Areas.Tiles
                 return null;
 
             var grid = new ElevationGrid(tileset, width, height, currentAt);
-            if (grid.StoredVertexHeight((vertexColumn, vertexRow)) is not { } stored)
+            var heights = grid.VertexHeights((vertexColumn, vertexRow));
+            if (heights.Count == 0)
                 return null;
 
+            // Where the cells meeting at the vertex disagree (a tile an older tool lifted on its own),
+            // a raise lifts the lowest of them and a lower brings down the highest, so every corner
+            // of such a tile can settle it.
             var direction = Math.Sign(delta);
+            var seed = direction > 0 ? heights.Min() + 1 : heights.Max() - 1;
             return SolveElevation(grid, new Dictionary<(int Col, int Row), int>
             {
-                [(vertexColumn, vertexRow)] = stored + direction
+                [(vertexColumn, vertexRow)] = seed
             }, direction, tileRank);
         }
 
@@ -206,6 +211,19 @@ namespace Nwn.Authoring.Areas.Tiles
 
             public int OwnCornerHeight(PlacedTileState tile, TileCorner corner) =>
                 tile.HeightLevel + TileAdjacency.WorldCornerHeight(tileset.Tiles[tile.TileId], tile.Orientation, corner);
+
+            /// <summary>The height each placed cell meeting at a vertex draws it at.</summary>
+            public List<int> VertexHeights((int Col, int Row) vertex)
+            {
+                var heights = new List<int>(4);
+                foreach (var (c, r, corner) in CellsAtVertex(vertex))
+                {
+                    if (PlacedAt(c, r) is { } tile)
+                        heights.Add(OwnCornerHeight(tile, corner));
+                }
+
+                return heights;
+            }
 
             /// <summary>A vertex's height as the first placed cell meeting there draws it, or null when none does.</summary>
             public int? StoredVertexHeight((int Col, int Row) vertex)

@@ -155,21 +155,29 @@ namespace Nwn.Authoring.Areas.Tiles
             if (TilePainter.MaxCornerRise(tileset) <= 0)
                 return null;
 
-            // The thumbnail is the first cliff edge piece: two raised corners read as a slope.
+            // The thumbnail is the first cliff edge piece: two raised corners read as a slope. Any tile
+            // whose corners differ will do otherwise; MaxCornerRise > 0 guarantees one exists.
+            static int[] Corners(TileDefinition tile) =>
+                [tile.TopLeftHeight, tile.TopRightHeight, tile.BottomLeftHeight, tile.BottomRightHeight];
+
             var preview = -1;
+            var fallback = -1;
             for (var id = 0; id < tileset.Tiles.Count && preview < 0; id++)
             {
-                var tile = tileset.Tiles[id];
-                var raised = (tile.TopLeftHeight > 0 ? 1 : 0) + (tile.TopRightHeight > 0 ? 1 : 0) +
-                             (tile.BottomLeftHeight > 0 ? 1 : 0) + (tile.BottomRightHeight > 0 ? 1 : 0);
-                if (raised == 2 && !string.IsNullOrWhiteSpace(tile.Model))
+                var corners = Corners(tileset.Tiles[id]);
+                var low = corners.Min();
+                if (corners.Max() == low)
+                    continue;
+                if (fallback < 0)
+                    fallback = id;
+                if (corners.Count(height => height > low) == 2 && !string.IsNullOrWhiteSpace(tileset.Tiles[id].Model))
                     preview = id;
             }
 
             if (preview < 0)
-                preview = Enumerable.Range(0, tileset.Tiles.Count).First(id =>
-                    tileset.Tiles[id].TopLeftHeight > 0 || tileset.Tiles[id].TopRightHeight > 0 ||
-                    tileset.Tiles[id].BottomLeftHeight > 0 || tileset.Tiles[id].BottomRightHeight > 0);
+                preview = fallback;
+            if (preview < 0)
+                return null;
 
             return new TilePaletteEntry(
                 ElevationBrushLabel,

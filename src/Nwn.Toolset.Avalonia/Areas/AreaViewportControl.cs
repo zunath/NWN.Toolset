@@ -1489,8 +1489,10 @@ void main()
                 return;
             }
 
-            // A brush with a right-click action (Raise/Lower) keeps the right button for it.
-            if (props.IsRightButtonPressed && _isTilePlacementActive && _tilePlacementUsesRightClick &&
+            // A brush with a right-click action (Raise/Lower) keeps the right button for it. Only the
+            // right button's own press counts: a left press while the right is held stays a left click.
+            if (props.PointerUpdateKind == PointerUpdateKind.RightButtonPressed && !props.IsLeftButtonPressed &&
+                _isTilePlacementActive && _tilePlacementUsesRightClick &&
                 _tilePlacementTargetsVertex && !_tilePlacementTargetsEdge)
             {
                 _dragMode = DragMode.Select;
