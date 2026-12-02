@@ -43,9 +43,11 @@ internal sealed class PaletteEntryCommands
         {
             if (_palette.TryGetTile(current.Id, out var tile))
             {
-                _palette.StatusMessage = target.ArmTilePlacement(tile)
-                    ? Texts.Get(PaletteWorkflowStringId.ArmTile, tile.Label)
-                    : Texts.Get(PaletteWorkflowStringId.NoTileGrid);
+                _palette.StatusMessage = !target.ArmTilePlacement(tile)
+                    ? Texts.Get(PaletteWorkflowStringId.NoTileGrid)
+                    : tile.IsElevation
+                        ? Texts.Get(PaletteWorkflowStringId.ArmElevation)
+                        : Texts.Get(PaletteWorkflowStringId.ArmTile, tile.Label);
             }
         }
         else if (target.ArmPlacement(_palette.SelectedType, current.ResRef, current.Source))

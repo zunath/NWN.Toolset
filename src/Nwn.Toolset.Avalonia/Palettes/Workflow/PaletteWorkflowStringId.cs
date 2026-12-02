@@ -11,6 +11,7 @@ public enum PaletteWorkflowStringId
     TilesetReadOnly,
     BaseGameReadOnly,
     ArmTile,
+    ArmElevation,
     NoTileGrid,
     ArmBlueprint,
     TypeCannotBePlaced,

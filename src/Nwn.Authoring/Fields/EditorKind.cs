@@ -38,6 +38,12 @@ namespace Nwn.Authoring.Fields
         /// free-text underneath: the value may legitimately name hak or base-game content.
         /// <see cref="FieldDescriptor.LookupKey"/> carries the resource extension ("dlg").
         /// </summary>
-        ResourcePicker
+        ResourcePicker,
+
+        /// <summary>
+        /// A colour packed into a dword the way the engine stores area light and fog colours:
+        /// 0x00BBGGRR, red in the low byte. Edited as a swatch with #RRGGBB entry.
+        /// </summary>
+        Color
     }
 }

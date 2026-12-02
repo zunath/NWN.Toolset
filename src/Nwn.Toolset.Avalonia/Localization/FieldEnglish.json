@@ -13,5 +13,8 @@
   "OpenScript": "Open",
   "OpenScriptTooltip": "Open this script in an editor tab",
   "MissingScript": "'{0}' does not exist in this module.",
-  "UnknownResource": "Nothing in the module has this name. It may come from a hak, or it may be a typo."
+  "UnknownResource": "Nothing in the module has this name. It may come from a hak, or it may be a typo.",
+  "ChooseColor": "Choose a colour",
+  "ColorHexHint": "#RRGGBB",
+  "InvalidColorHex": "Enter the colour as six hex digits, such as #FFA040."
 }

@@ -28,6 +28,9 @@ public sealed class FieldTexts
     public string BrowseScriptTooltip => Get(FieldStringId.BrowseScriptTooltip);
     public string OpenScript => Get(FieldStringId.OpenScript);
     public string OpenScriptTooltip => Get(FieldStringId.OpenScriptTooltip);
+    public string ChooseColor => Get(FieldStringId.ChooseColor);
+    public string ColorHexHint => Get(FieldStringId.ColorHexHint);
+    public string InvalidColorHex => Get(FieldStringId.InvalidColorHex);
 
     public string Get(FieldStringId id, params object?[] args) =>
         string.Format(CultureInfo.CurrentCulture, _values[id], args);

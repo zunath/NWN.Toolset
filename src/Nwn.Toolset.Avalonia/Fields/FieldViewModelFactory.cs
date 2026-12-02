@@ -37,6 +37,7 @@ public static class FieldViewModelFactory
             EditorKind.Integer => new IntegerFieldViewModel(descriptor, context),
             EditorKind.Float => new FloatFieldViewModel(descriptor, context),
             EditorKind.Check => new CheckFieldViewModel(descriptor, context),
+            EditorKind.Color => new ColorFieldViewModel(descriptor, context),
             EditorKind.LocString => new LocStringFieldViewModel(descriptor, context),
             EditorKind.TwoDaDropdown => new DropdownFieldViewModel(
                 descriptor, context, lookupOptions?.Invoke(descriptor.LookupKey) ?? Array.Empty<LookupOption>()),

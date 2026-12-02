@@ -40,6 +40,12 @@ namespace Nwn.Authoring.Areas.Tiles
     /// its first tile. Empty for a single tile or a brush, where
     /// <paramref name="PreviewModelResRef"/> already says everything.
     /// </param>
+    /// <param name="IsElevation">
+    /// The Raise/Lower brush: it names a grid VERTEX, a left click raises the ground there one
+    /// level and a right click lowers it (<see cref="TilePainter.AdjustVertexElevation"/>), and the
+    /// cells around it become the tileset's cliff pieces. <paramref name="TileIds"/> holds only a
+    /// representative cliff tile, for the thumbnail. Never set with a terrain or crosser.
+    /// </param>
     public sealed record TilePaletteEntry(
         string Label,
         IReadOnlyList<int> TileIds,
@@ -48,6 +54,7 @@ namespace Nwn.Authoring.Areas.Tiles
         string PreviewModelResRef,
         string? Terrain = null,
         string? Crosser = null,
-        IReadOnlyList<string>? FootprintModelResRefs = null);
+        IReadOnlyList<string>? FootprintModelResRefs = null,
+        bool IsElevation = false);
 
 }

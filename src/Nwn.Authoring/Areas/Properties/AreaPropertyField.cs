@@ -9,4 +9,5 @@ public sealed record AreaPropertyField(
     BehaviorFieldKind Kind,
     GffFieldType FieldType,
     bool IsReadOnly = false,
-    int MaxLength = 0);
+    int MaxLength = 0,
+    bool IsColor = false);

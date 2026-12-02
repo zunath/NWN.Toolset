@@ -76,10 +76,6 @@
               <TextBlock Text="{Binding Overlay.TileSelectionStatus}" Classes="mono" FontSize="10.5"
                          Foreground="{DynamicResource AmberBrush}"
                          IsVisible="{Binding Overlay.HasTileSelection}" />
-              <TextBlock Text="{Binding TileHeightHintText}"
-                         Classes="mono" FontSize="10.5"
-                         Foreground="{DynamicResource InkTertiaryBrush}"
-                         IsVisible="{Binding Overlay.HasTileSelection}" />
               <TextBlock Text="{Binding Overlay.PlacementStatus}" Classes="mono" FontSize="10.5"
                          Foreground="{DynamicResource AccentBrush}"
                          TextTrimming="CharacterEllipsis" MaxWidth="480"
@@ -130,15 +126,8 @@
               <Button Classes="pad" Content="&#x21AF;" ToolTip.Tip="{Binding RotateRandomlyText}"
                       Click="OnRotateSelectionRandomly"
                       IsEnabled="{Binding Overlay.CanRotateSelection}" />
-
-              <Border Width="1" Margin="4,2" Background="{DynamicResource RuleBrush}" />
-
-              <!-- These act on the selected tile, immediately and once per press, so a RepeatButton
-                   would step it several levels from one held click. Click a cell to select it. -->
-              <Button x:Name="RaiseTileAction" Classes="pad" Content="&#x21E7;" Click="OnRaiseTile" IsEnabled="{Binding Overlay.HasTileSelection}"
-                      ToolTip.Tip="{Binding RaiseTileText}" />
-              <Button x:Name="LowerTileAction" Classes="pad" Content="&#x21E9;" Click="OnLowerTile" IsEnabled="{Binding Overlay.HasTileSelection}"
-                      ToolTip.Tip="{Binding LowerTileText}" />
+              <!-- No raise/lower here: ground is raised with the tile palette's Raise/Lower brush,
+                   left click to raise and right click to lower, as in the reference toolset. -->
             </WrapPanel>
           </Border>
 

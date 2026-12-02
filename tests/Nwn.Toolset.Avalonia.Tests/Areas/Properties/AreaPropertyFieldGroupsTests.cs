@@ -33,6 +33,9 @@ public sealed class AreaPropertyFieldGroupsTests
         Assert.AreEqual("Fog Clip Distance", projected.Single(field => field.FieldName == "FogClipDist").Label);
         Assert.AreEqual("The ResRef. Matches the file name.", projected.Single(field => field.FieldName == "ResRef").Description);
         Assert.AreEqual(EditorKind.Integer, projected.Single(field => field.FieldName == "SkyBox").Kind);
+        foreach (var color in new[] { "SunAmbientColor", "SunDiffuseColor", "MoonAmbientColor", "MoonDiffuseColor" })
+            Assert.AreEqual(EditorKind.Color, projected.Single(field => field.FieldName == color).Kind, color);
+        Assert.AreEqual(EditorKind.Integer, projected.Single(field => field.FieldName == "SunFogAmount").Kind);
     }
 
     [TestMethod]
@@ -53,6 +56,7 @@ public sealed class AreaPropertyFieldGroupsTests
         Assert.IsTrue(fields.Single(field => field.Descriptor.FieldName == "Tag").IsReadOnly);
         var sky = (DropdownFieldViewModel)fields.Single(field => field.Descriptor.FieldName == "SkyBox");
         Assert.AreEqual("Desert", sky.Options.Single(option => option.Id == 3).Display);
+        Assert.AreEqual(1, sky.Options.Count, "no unset sentinel row beside the host's choices");
         sky.SelectedOption = sky.Options.Single(option => option.Id == 3);
         Assert.AreEqual(3L, documents.Area.Document.Root.Get("SkyBox").GetInteger());
         Assert.IsTrue(documents.UndoArea());

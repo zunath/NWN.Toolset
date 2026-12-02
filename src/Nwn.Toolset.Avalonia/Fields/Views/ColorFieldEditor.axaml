@@ -1,0 +1,43 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:fields="using:Nwn.Toolset.Avalonia.Fields"
+             x:Class="Nwn.Toolset.Avalonia.Fields.Views.ColorFieldEditor"
+             x:CompileBindings="True"
+             x:DataType="fields:ColorFieldViewModel">
+
+  <!-- A swatch that opens a colour picker, beside the colour as #RRGGBB text. The picker's theme is
+       included inside the flyout so a host that never loads the ColorPicker package's styles still
+       gets a working picker, and so it only loads when a builder opens one. -->
+  <StackPanel>
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <Button x:Name="Swatch" Width="40" Height="28" Padding="3"
+              IsEnabled="{Binding !IsReadOnly}"
+              ToolTip.Tip="{Binding Texts.ChooseColor}"
+              AutomationProperties.Name="{Binding Label}">
+        <Border Background="{Binding Brush}" CornerRadius="2"
+                BorderThickness="1" BorderBrush="#80808080" />
+        <Button.Flyout>
+          <Flyout Placement="BottomEdgeAlignedLeft" Closed="OnPickerClosed">
+            <Border>
+              <Border.Styles>
+                <StyleInclude Source="avares://Avalonia.Controls.ColorPicker/Themes/Fluent/Fluent.xaml" />
+              </Border.Styles>
+              <ColorView Color="{Binding PickerColor, Mode=TwoWay}"
+                         IsAlphaEnabled="False" IsAlphaVisible="False"
+                         IsColorPaletteVisible="False" />
+            </Border>
+          </Flyout>
+        </Button.Flyout>
+      </Button>
+      <TextBox Text="{Binding Hex, Mode=TwoWay}" Width="96" MaxLength="7"
+               VerticalContentAlignment="Center"
+               FontFamily="{DynamicResource MonoFont}"
+               Watermark="{Binding Texts.ColorHexHint}"
+               IsReadOnly="{Binding IsReadOnly}"
+               AutomationProperties.Name="{Binding Label}" />
+    </StackPanel>
+    <TextBlock Text="{Binding Texts.InvalidColorHex}" IsVisible="{Binding IsHexInvalid}"
+               Foreground="{DynamicResource AmberBrush}" FontSize="11"
+               TextWrapping="Wrap" Margin="0,3,0,0" />
+  </StackPanel>
+</UserControl>

@@ -948,6 +948,28 @@ void main()
         /// </summary>
         public event Action<int, int>? TileCellPicked;
 
+        private bool _tilePlacementUsesRightClick;
+        private bool _isSecondaryClick;
+
+        /// <summary>
+        /// Whether a right click on the map is the armed vertex brush's second action rather than
+        /// a cancel - the reference toolset's Raise/Lower brush, where a left click raises the
+        /// ground and a right click lowers it. Right clicks are then reported through
+        /// <see cref="TileCellSecondaryPicked"/>, and Esc still disarms.
+        /// </summary>
+        public bool TilePlacementUsesRightClick
+        {
+            get => _tilePlacementUsesRightClick;
+            set => _tilePlacementUsesRightClick = value;
+        }
+
+        /// <summary>
+        /// Raised for a plain right click while <see cref="TilePlacementUsesRightClick"/> and
+        /// <see cref="TilePlacementTargetsVertex"/> are on: the vertex column/row, under the same
+        /// rules as <see cref="TileCellPicked"/>. The brush stays armed.
+        /// </summary>
+        public event Action<int, int>? TileCellSecondaryPicked;
+
         private (int Column, int Row)? _selectedTileCell;
 
         /// <summary>
@@ -956,9 +978,8 @@ void main()
         /// <see cref="TileSelected"/> when a click resolves one here.
         /// </summary>
         /// <remarks>
-        /// A selected tile is what the raise/lower commands act on. Aurora works the same way: you
-        /// click the tile you mean and then raise it, rather than arming a mode and clicking a cell -
-        /// which gave no way to see which cell you were about to change, and cost a click per level.
+        /// A selected tile is what tile commands (copy, cut, variants) act on. Ground is raised and
+        /// lowered with the tile palette's Raise/Lower brush instead, as in the reference toolset.
         /// </remarks>
         public (int Column, int Row)? SelectedTileCell
         {
@@ -1468,6 +1489,22 @@ void main()
                 return;
             }
 
+            // A brush with a right-click action (Raise/Lower) keeps the right button for it.
+            if (props.IsRightButtonPressed && _isTilePlacementActive && _tilePlacementUsesRightClick &&
+                _tilePlacementTargetsVertex && !_tilePlacementTargetsEdge)
+            {
+                _dragMode = DragMode.Select;
+                _lastPointerPos = pos;
+                _pressStartPos = pos;
+                _isClickCandidate = true;
+                _isSecondaryClick = true;
+                SuppressContextMenu = true;
+                Focus();
+                e.Pointer.Capture(this);
+                e.Handled = true;
+                return;
+            }
+
             if (props.IsRightButtonPressed && (_isPlacementActive || _isTilePlacementActive))
             {
                 CancelPlacement();
@@ -1520,6 +1557,7 @@ void main()
             if (!props.IsLeftButtonPressed)
                 return;
             _dragMode = DragMode.Select;
+            _isSecondaryClick = false;
 
             _lastPointerPos = pos;
             _pressStartPos = pos;
@@ -1663,10 +1701,12 @@ void main()
 
             var releasePos = e.GetPosition(this);
             var wasClickCandidate = _isClickCandidate;
+            var wasSecondaryClick = _isSecondaryClick;
 
             _dragMode = DragMode.None;
             _lastOrbitTicks = 0;
             _isClickCandidate = false;
+            _isSecondaryClick = false;
             e.Pointer.Capture(null);
             e.Handled = true;
 
@@ -1681,6 +1721,13 @@ void main()
             {
                 if (!_isPlacementActive && !_isTilePlacementActive)
                     RaiseRectangleSelection(releasePos, (e.KeyModifiers & KeyModifiers.Shift) != 0);
+                return;
+            }
+
+            if (wasSecondaryClick)
+            {
+                if (_isTilePlacementActive)
+                    RaiseTileCellPicked(releasePos, secondary: true);
                 return;
             }
 
@@ -2126,7 +2173,7 @@ void main()
             RequestNextFrameRendering();
         }
 
-        private void RaiseTileCellPicked(Point screenPos)
+        private void RaiseTileCellPicked(Point screenPos, bool secondary = false)
         {
             var ray = TryBuildRay(screenPos);
             if (ray == null)
@@ -2139,6 +2186,9 @@ void main()
             var point = AreaWalkmesh.RaycastGround(ray.Value, scene)
                         ?? AreaManipulation.IntersectRayWithHorizontalPlane(ray.Value, 0f);
             if (point is not { } hit)
+                return;
+
+            if (secondary && (_tilePlacementTargetsEdge || !_tilePlacementTargetsVertex))
                 return;
 
             if (_tilePlacementTargetsEdge)
@@ -2165,7 +2215,10 @@ void main()
                 if (vertexColumn < 0 || vertexRow < 0 || vertexColumn > scene.Width || vertexRow > scene.Height)
                     return;
 
-                TileCellPicked?.Invoke(vertexColumn, vertexRow);
+                if (secondary)
+                    TileCellSecondaryPicked?.Invoke(vertexColumn, vertexRow);
+                else
+                    TileCellPicked?.Invoke(vertexColumn, vertexRow);
                 return;
             }
 
@@ -4374,7 +4427,7 @@ void main()
         /// <summary>Lifts the highlight above the tile floor (and above the walkmesh overlay, which may be on at the same time) so it reads as painted on the ground rather than buried in it.</summary>
         private const float TileCellHighlightHeightOffset = 0.08f;
 
-        /// <summary>Tints the selected grid cell, so the tile the raise/lower commands act on is visible.</summary>
+        /// <summary>Tints the selected grid cell, so the tile the tile commands act on is visible.</summary>
         private void DrawSelectedTileCell(AreaScene scene)
         {
             // While a stamp is armed the hovered-cell highlight is the cursor, and a second tinted
