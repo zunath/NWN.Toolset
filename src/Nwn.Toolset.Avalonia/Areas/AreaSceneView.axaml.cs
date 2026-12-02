@@ -31,8 +31,6 @@ public sealed partial class AreaSceneView : UserControl
     public AreaEditorSurface Surface { get; } = new();
     public AreaViewportControl Viewport => Surface.Viewport;
     public AreaCameraControls CameraControls { get; }
-    public Button RaiseTileButton { get; }
-    public Button LowerTileButton { get; }
     public ContextMenu? SurfaceContextMenu { get => Surface.ContextMenu; set => Surface.ContextMenu = value; }
     public AreaSceneOverlay Overlay { get => GetValue(OverlayProperty); set => SetValue(OverlayProperty, value); }
     public bool IsDragging { get => GetValue(IsDraggingProperty); private set => SetValue(IsDraggingProperty, value); }
@@ -41,14 +39,9 @@ public sealed partial class AreaSceneView : UserControl
     public string DragDelta { get => GetValue(DragDeltaProperty); private set => SetValue(DragDeltaProperty, value); }
     public bool HasDragDelta { get => GetValue(HasDragDeltaProperty); private set => SetValue(HasDragDeltaProperty, value); }
     public string DragHintText => _texts.Get(AreaEditorStringId.DragHint);
-    public string TileHeightHintText => _texts.Get(AreaEditorStringId.TileHeightHint);
     public string RotateAnticlockwiseText => _texts.Get(AreaEditorStringId.RotateAnticlockwise);
     public string RotateClockwiseText => _texts.Get(AreaEditorStringId.RotateClockwise);
     public string RotateRandomlyText => _texts.Get(AreaEditorStringId.RotateRandomly);
-    public string RaiseTileText => _texts.Get(AreaEditorStringId.RaiseTile);
-    public string LowerTileText => _texts.Get(AreaEditorStringId.LowerTile);
-    public event EventHandler? RaiseTileRequested;
-    public event EventHandler? LowerTileRequested;
 
     public AreaSceneView() : this(AreaEditorTexts.English) { }
 
@@ -60,8 +53,6 @@ public sealed partial class AreaSceneView : UserControl
         this.FindControl<Grid>(nameof(SceneRoot))!.DataContext = this;
         CameraControls = this.FindControl<AreaCameraControls>(nameof(CameraPad))!;
         CameraControls.Viewport = Viewport;
-        RaiseTileButton = this.FindControl<Button>(nameof(RaiseTileAction))!;
-        LowerTileButton = this.FindControl<Button>(nameof(LowerTileAction))!;
         Viewport.ManipulationPreviewChanged += ShowDragReadout;
         Viewport.RenderStatusChanged += OnGlRenderStatusChanged;
     }
@@ -85,14 +76,6 @@ public sealed partial class AreaSceneView : UserControl
     private void OnRotateSelectionRandomly(object? sender, RoutedEventArgs args)
     {
         if (Overlay.CanRotateSelection) Viewport.RandomizeSelectedRotation();
-    }
-    private void OnRaiseTile(object? sender, RoutedEventArgs args)
-    {
-        if (Overlay.HasTileSelection) RaiseTileRequested?.Invoke(this, EventArgs.Empty);
-    }
-    private void OnLowerTile(object? sender, RoutedEventArgs args)
-    {
-        if (Overlay.HasTileSelection) LowerTileRequested?.Invoke(this, EventArgs.Empty);
     }
     private void OnGlRenderStatusChanged(object? sender, string message)
     {

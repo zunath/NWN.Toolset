@@ -61,32 +61,21 @@ public sealed class AreaSceneViewTests
     }
 
     [TestMethod]
-    public async Task TileActionsRespectSelectionAndEveryPadActionRemainsReachableInANarrowSceneAsync()
+    public async Task ThePadHasNoTileHeightButtonsAndEveryPadActionRemainsReachableInANarrowSceneAsync()
     {
         await GraphTestRuntime.RunAsync(() => new AreaSceneView(), window =>
         {
             var view = (AreaSceneView)window.Content!;
-            var raises = 0;
-            var lowers = 0;
-            view.RaiseTileRequested += (sender, args) => raises++;
-            view.LowerTileRequested += (sender, args) => lowers++;
-            view.RaiseTileButton.RaiseEvent(new RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
-            view.LowerTileButton.RaiseEvent(new RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
-            Assert.AreEqual(0, raises);
-            Assert.AreEqual(0, lowers);
             Assert.IsFalse(view.Overlay.HasViewportHud);
             view.Overlay = new() { HasTileSelection = true, TileSelectionStatus = "Tile 0, 0" };
-            view.RaiseTileButton.RaiseEvent(new RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
-            view.LowerTileButton.RaiseEvent(new RoutedEventArgs(global::Avalonia.Controls.Button.ClickEvent));
-            Assert.AreEqual(1, raises);
-            Assert.AreEqual(1, lowers);
             Assert.IsTrue(view.Overlay.HasViewportHud);
             view.Overlay = view.Overlay with { IsBuildingScene = true };
             Assert.IsFalse(view.Overlay.HasViewportHud, "The centered build notice replaces the corner notice.");
             window.Width = 330;
             Render(window);
             var buttons = view.GetVisualDescendants().OfType<Button>().ToArray();
-            Assert.AreEqual(16, buttons.Length);
+            // Ground is raised with the palette's Raise/Lower brush, not from the pad.
+            Assert.AreEqual(14, buttons.Length);
             foreach (var button in buttons)
             {
                 var origin = button.TranslatePoint(default, window);

@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:fields="using:Nwn.Toolset.Avalonia.Fields"
              xmlns:behaviors="using:Nwn.Toolset.Avalonia.Behaviors"
+             xmlns:views="using:Nwn.Toolset.Avalonia.Fields.Views"
              x:Class="Nwn.Toolset.Avalonia.Fields.Views.FieldView"
              x:CompileBindings="True"
              x:DataType="fields:FieldViewModel">
@@ -142,6 +143,15 @@
         <TextBlock Text="{Binding Label}" VerticalAlignment="Top" Margin="0,7,0,0"
                    Classes="dim" TextWrapping="Wrap" />
         <TextBox Text="{Binding Text, Mode=TwoWay}" IsReadOnly="{Binding IsReadOnly}" />
+      </behaviors:LabeledFieldPanel>
+    </DataTemplate>
+
+    <!-- A packed engine colour (area light colours): swatch, picker and #RRGGBB text. -->
+    <DataTemplate DataType="fields:ColorFieldViewModel">
+      <behaviors:LabeledFieldPanel Margin="0,2">
+        <TextBlock Text="{Binding Label}" VerticalAlignment="Top" Margin="0,7,0,0"
+                   Classes="dim" TextWrapping="Wrap" />
+        <views:ColorFieldEditor />
       </behaviors:LabeledFieldPanel>
     </DataTemplate>
 

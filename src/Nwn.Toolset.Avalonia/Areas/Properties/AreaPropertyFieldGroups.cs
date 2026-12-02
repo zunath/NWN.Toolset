@@ -68,8 +68,11 @@ public static class AreaPropertyFieldGroups
         {
             Label = texts.FieldLabel(field.Id),
             FieldName = field.NativeName,
-            Kind = hasChoices ? EditorKind.TwoDaDropdown : EditorKindFor(field.Kind),
+            Kind = hasChoices ? EditorKind.TwoDaDropdown : field.IsColor ? EditorKind.Color : EditorKindFor(field.Kind),
             LookupKey = hasChoices ? field.Id.ToString() : null,
+            // Every area stores these, and the field type's unset sentinel (255 for a sky box) is
+            // not a row of any table, so a dropdown offers only the host's real choices.
+            IsRequired = hasChoices,
             FieldType = field.FieldType,
             IsReadOnly = field.IsReadOnly || policy.ReadOnly.Contains(field.Id),
             Description = texts.FieldDescription(field.Id),

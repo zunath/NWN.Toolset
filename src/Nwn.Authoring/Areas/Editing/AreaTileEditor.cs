@@ -21,10 +21,13 @@ public sealed partial class AreaTileEditor
     public bool IsPlacementArmed => _armedEntry != null;
     public bool IsTerrainBrush => !string.IsNullOrEmpty(_armedEntry?.Terrain);
     public bool IsCrosserBrush => _armedEntry?.Crosser != null;
-    public bool TargetsVertex => IsTerrainBrush;
+
+    /// <summary>The Raise/Lower brush: a left click raises a vertex, a right click lowers it.</summary>
+    public bool IsElevationBrush => _armedEntry?.IsElevation == true;
+    public bool TargetsVertex => IsTerrainBrush || IsElevationBrush;
     public bool TargetsEdge => IsCrosserBrush;
     public (int Columns, int Rows) Footprint => _armedEntry is { } entry ? (entry.Columns, entry.Rows) : (1, 1);
-    public bool CanRotate => _armedEntry is { Columns: 1, Rows: 1, Terrain: null, Crosser: null };
+    public bool CanRotate => _armedEntry is { Columns: 1, Rows: 1, Terrain: null, Crosser: null, IsElevation: false };
     public (int Column, int Row)? SelectedCell => _selectedCell;
     public event Action? StateChanged;
     public event Action? PaintRejected;
@@ -41,7 +44,8 @@ public sealed partial class AreaTileEditor
         ArgumentNullException.ThrowIfNull(entry);
         if (entry.TileIds.Count == 0 || entry.Columns <= 0 || entry.Rows <= 0 ||
             entry.TileIds.Count != checked(entry.Columns * entry.Rows) ||
-            (entry.Terrain != null && entry.Crosser != null))
+            (entry.Terrain != null && entry.Crosser != null) ||
+            (entry.IsElevation && (entry.Terrain != null || entry.Crosser != null)))
             return false;
 
         _armedEntry = entry;
@@ -86,8 +90,36 @@ public sealed partial class AreaTileEditor
         if (state == null || state.Value.HeightLevel + Math.Sign(delta) < AreaTiles.MinimumHeightLevel)
             return AreaTileEditOutcome.Rejected;
 
+        // Without a readable tileset nothing can be re-solved, so the cell alone moves, as before.
+        // With one, its neighbours become the tileset's cliff pieces, or the change is refused -
+        // including on a tileset with no height transitions, where a lifted tile could only float.
+        var tileset = ResolveTileset(are);
+        IReadOnlyList<TileElevationChange>? changes = null;
+        if (tileset != null)
+        {
+            changes = TilePainter.AdjustCellElevation(
+                tileset, AreaTiles.Width(are), AreaTiles.Height(are), AreaTiles.StateReader(are),
+                cell.Column, cell.Row, Math.Sign(delta));
+            if (changes == null)
+                return AreaTileEditOutcome.Rejected;
+            if (changes.Count == 0)
+                return AreaTileEditOutcome.NoChange;
+        }
+
         var changed = _documents.ExecuteArea(description, () =>
-            AreaTiles.TryAdjustHeightLevel(are, cell.Column, cell.Row, Math.Sign(delta)));
+        {
+            if (changes == null)
+            {
+                AreaTiles.TryAdjustHeightLevel(are, cell.Column, cell.Row, Math.Sign(delta));
+                return;
+            }
+
+            foreach (var change in changes)
+            {
+                AreaTiles.SetTile(are, change.Col, change.Row, change.TileId, change.Orientation);
+                AreaTiles.SetHeightLevel(are, change.Col, change.Row, change.HeightLevel);
+            }
+        });
         if (!changed)
             return AreaTileEditOutcome.NoChange;
         InvalidateValidity();
@@ -126,6 +158,8 @@ public sealed partial class AreaTileEditor
     {
         if (_armedEntry is not { } entry || entry.Crosser != null)
             return AreaTileEditOutcome.NoChange;
+        if (entry.IsElevation)
+            return CommitElevation(column, row, 1, description);
         if (!string.IsNullOrEmpty(entry.Terrain))
             return CommitTerrain(column, row, entry, entry.Terrain, description);
 
@@ -220,11 +254,65 @@ public sealed partial class AreaTileEditor
         return AreaTileEditOutcome.Changed;
     }
 
+    /// <summary>
+    /// The armed brush's second action at a vertex - the Raise/Lower brush's right click, which
+    /// lowers the ground there. Other brushes have none.
+    /// </summary>
+    public AreaTileEditOutcome CommitSecondaryAt(int column, int row, string? description = null) =>
+        IsElevationBrush ? CommitElevation(column, row, -1, description) : AreaTileEditOutcome.NoChange;
+
+    /// <summary>
+    /// Raises or lowers the vertex (<paramref name="column"/>, <paramref name="row"/>) one level,
+    /// re-solving the cells around it into the tileset's cliff pieces, as one undo step. A change
+    /// the tileset cannot build is refused as a whole and reported through <see cref="PaintRejected"/>.
+    /// </summary>
+    private AreaTileEditOutcome CommitElevation(int column, int row, int delta, string? description)
+    {
+        var are = new AreDocument(_documents.Area.Document);
+        var tileset = ResolveTileset(are);
+        if (tileset == null)
+            return AreaTileEditOutcome.MissingTileset;
+        var changes = TilePainter.AdjustVertexElevation(
+            tileset, AreaTiles.Width(are), AreaTiles.Height(are), AreaTiles.StateReader(are), column, row, delta);
+        if (changes == null)
+        {
+            PaintRejected?.Invoke();
+            return AreaTileEditOutcome.Rejected;
+        }
+
+        if (changes.Count == 0)
+            return AreaTileEditOutcome.NoChange;
+        var changed = _documents.ExecuteArea(description ?? (delta > 0 ? "Raise ground" : "Lower ground"), () =>
+        {
+            foreach (var change in changes)
+            {
+                AreaTiles.SetTile(are, change.Col, change.Row, change.TileId, change.Orientation);
+                AreaTiles.SetHeightLevel(are, change.Col, change.Row, change.HeightLevel);
+            }
+        });
+        if (!changed)
+            return AreaTileEditOutcome.NoChange;
+        InvalidateValidity();
+        SceneRefreshRequested?.Invoke();
+        StateChanged?.Invoke();
+        return AreaTileEditOutcome.Changed;
+    }
+
     private bool IsValidCellPlacement(int column, int row, TilePaletteEntry entry)
     {
         var are = new AreDocument(_documents.Area.Document);
         var width = AreaTiles.Width(are);
         var height = AreaTiles.Height(are);
+        if (entry.IsElevation)
+        {
+            // Green where either click would build something: a left click raises, a right lowers.
+            var tileset = ResolveTileset(are);
+            if (tileset == null || column < 0 || row < 0 || column > width || row > height)
+                return false;
+            var reader = AreaTiles.StateReader(are);
+            return TilePainter.AdjustVertexElevation(tileset, width, height, reader, column, row, 1) != null ||
+                   TilePainter.AdjustVertexElevation(tileset, width, height, reader, column, row, -1) != null;
+        }
         if (!string.IsNullOrEmpty(entry.Terrain))
         {
             if (column < 0 || row < 0 || column > width || row > height)

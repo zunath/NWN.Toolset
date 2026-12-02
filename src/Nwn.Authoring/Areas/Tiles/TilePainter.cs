@@ -28,7 +28,7 @@ namespace Nwn.Authoring.Areas.Tiles
     /// tile usage counts), then a deterministic lowest-id/lowest-orientation pick, so
     /// output never depends on tileset iteration incidentals.
     /// </summary>
-    public static class TilePainter
+    public static partial class TilePainter
     {
         /// <summary>
         /// Returns whether rotating one populated cell to <paramref name="orientation"/> preserves

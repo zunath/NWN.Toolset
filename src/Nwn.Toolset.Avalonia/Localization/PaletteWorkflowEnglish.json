@@ -7,6 +7,7 @@
   "TilesetReadOnly": "Tileset content - read-only",
   "BaseGameReadOnly": "Base game content - read-only",
   "ArmTile": "Click a cell to place {0}.",
+  "ArmElevation": "Left click the map to raise the ground, right click to lower it.",
   "NoTileGrid": "This area has no tile grid to paint.",
   "ArmBlueprint": "Click the map to place {0}.",
   "TypeCannotBePlaced": "{0} cannot be placed in this area.",

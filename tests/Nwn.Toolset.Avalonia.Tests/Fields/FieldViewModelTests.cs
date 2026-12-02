@@ -126,6 +126,91 @@ public sealed class FieldViewModelTests
         Assert.AreEqual("known", host.Opened);
     }
 
+    [TestMethod]
+    public void ColourFieldsShowThePackedEngineColourAsRgbHex()
+    {
+        var document = NativeTestDocuments.Create("ARE ");
+        // 0x00C86485 is blue C8, green 64, red 85 in the engine's 0x00BBGGRR packing.
+        document.Root.Add("MoonDiffuseColor", NativeTestDocuments.Integer(GffFieldType.Dword, 0x00C86485));
+        var context = new EditorFieldContext(document, (_, mutation) => { mutation(); return true; });
+
+        var colour = (ColorFieldViewModel)FieldViewModelFactory.Create(
+            Descriptor("MoonDiffuseColor", EditorKind.Color, GffFieldType.Dword), context);
+
+        Assert.AreEqual("#8564C8", colour.Hex);
+        Assert.AreEqual(global::Avalonia.Media.Color.FromRgb(0x85, 0x64, 0xC8), colour.Color);
+        Assert.AreEqual(0x00C86485u, colour.PackedValue);
+    }
+
+    [TestMethod]
+    public void TypedHexWritesTheEngineByteOrderAndPartialTextWritesNothing()
+    {
+        var document = NativeTestDocuments.Create("ARE ");
+        var descriptions = new List<string>();
+        var context = new EditorFieldContext(document, (description, mutation) =>
+        {
+            descriptions.Add(description);
+            mutation();
+            return true;
+        });
+        var colour = (ColorFieldViewModel)FieldViewModelFactory.Create(
+            Descriptor("SunAmbientColor", EditorKind.Color, GffFieldType.Dword), context);
+
+        colour.Hex = "#FF";
+        Assert.IsTrue(colour.IsHexInvalid);
+        Assert.IsNull(document.Root.GetOrNull("SunAmbientColor"));
+
+        colour.Hex = "ffa040";
+
+        Assert.IsFalse(colour.IsHexInvalid);
+        Assert.AreEqual(GffFieldType.Dword, document.Root.Get("SunAmbientColor").Type);
+        Assert.AreEqual(0x0040A0FFL, document.Root.Get("SunAmbientColor").GetInteger());
+        Assert.AreEqual("ffa040", colour.Hex, "Text the builder typed stays as typed.");
+        CollectionAssert.AreEqual(new[] { "Change SunAmbientColor" }, descriptions);
+    }
+
+    [TestMethod]
+    public void ThePickerWritesOnceWhenFlushedAndARefreshDropsAnUnwrittenPick()
+    {
+        var document = NativeTestDocuments.Create("ARE ");
+        document.Root.Add("SunDiffuseColor", NativeTestDocuments.Integer(GffFieldType.Dword, 0x00FFFFFF));
+        var edits = 0;
+        var context = new EditorFieldContext(document, (_, mutation) => { edits++; mutation(); return true; });
+        var colour = (ColorFieldViewModel)FieldViewModelFactory.Create(
+            Descriptor("SunDiffuseColor", EditorKind.Color, GffFieldType.Dword), context);
+
+        colour.PickerColor = global::Avalonia.Media.Color.FromArgb(0x80, 0x10, 0x20, 0x30);
+        colour.PickerColor = global::Avalonia.Media.Color.FromRgb(0x11, 0x22, 0x33);
+        Assert.AreEqual(0, edits, "The picker waits for the colour to settle.");
+
+        colour.CommitPickerColor();
+
+        Assert.AreEqual(1, edits);
+        Assert.AreEqual(0x00332211L, document.Root.Get("SunDiffuseColor").GetInteger());
+        Assert.AreEqual("#112233", colour.Hex);
+
+        colour.PickerColor = global::Avalonia.Media.Color.FromRgb(0x44, 0x55, 0x66);
+        colour.RefreshFromDocument();
+        colour.CommitPickerColor();
+        Assert.AreEqual(1, edits, "Undo or reload discards a pick that was never written.");
+        Assert.AreEqual(global::Avalonia.Media.Color.FromRgb(0x11, 0x22, 0x33), colour.PickerColor);
+    }
+
+    [TestMethod]
+    public void ARefusedColourEditReloadsTheStoredColour()
+    {
+        var document = NativeTestDocuments.Create("ARE ");
+        document.Root.Add("SunAmbientColor", NativeTestDocuments.Integer(GffFieldType.Dword, 0x000000FF));
+        var context = new EditorFieldContext(document, (_, _) => false);
+        var colour = (ColorFieldViewModel)FieldViewModelFactory.Create(
+            Descriptor("SunAmbientColor", EditorKind.Color, GffFieldType.Dword), context);
+
+        colour.Hex = "#00FF00";
+
+        Assert.AreEqual("#FF0000", colour.Hex);
+        Assert.AreEqual(0x000000FFL, document.Root.Get("SunAmbientColor").GetInteger());
+    }
+
     private static FieldDescriptor Descriptor(string name, EditorKind kind, GffFieldType type) => new()
     {
         Label = name, FieldName = name, Kind = kind, FieldType = type

@@ -22,6 +22,9 @@ namespace Nwn.Authoring.Areas.Tiles
     {
         public const string TerrainCategoryName = "Terrain";
 
+        /// <summary>The Raise/Lower brush's label, as the reference toolset names it.</summary>
+        public const string ElevationBrushLabel = "Raise/Lower";
+
         /// <summary>
         /// Named pieces that sit in a single row - an elevator, a front door, a double-wide entry.
         /// Aurora files these apart from Groups, and the distinction is one a builder feels: a feature
@@ -64,6 +67,8 @@ namespace Nwn.Authoring.Areas.Tiles
                 // a terrain needs a solid full tile, a crosser needs some tile carrying it.
                 var brushes = BuildCrosserEntries(tileset, resolveStrRef);
                 brushes.AddRange(BuildTerrainEntries(tileset, resolveStrRef));
+                if (BuildElevationEntry(tileset) is { } elevation)
+                    brushes.Add(elevation);
                 if (brushes.Count > 0)
                     categories.Add(new TilePaletteCategory(TerrainCategoryName, brushes));
 
@@ -139,6 +144,48 @@ namespace Nwn.Authoring.Areas.Tiles
             }
 
             return entries;
+        }
+
+        /// <summary>
+        /// The Raise/Lower brush, offered only by a tileset whose tiles span heights (rural, desert,
+        /// forest and the like) - elsewhere there are no cliff pieces for it to build.
+        /// </summary>
+        private static TilePaletteEntry? BuildElevationEntry(TilesetDefinition tileset)
+        {
+            if (TilePainter.MaxCornerRise(tileset) <= 0)
+                return null;
+
+            // The thumbnail is the first cliff edge piece: two raised corners read as a slope. Any tile
+            // whose corners differ will do otherwise; MaxCornerRise > 0 guarantees one exists.
+            static int[] Corners(TileDefinition tile) =>
+                [tile.TopLeftHeight, tile.TopRightHeight, tile.BottomLeftHeight, tile.BottomRightHeight];
+
+            var preview = -1;
+            var fallback = -1;
+            for (var id = 0; id < tileset.Tiles.Count && preview < 0; id++)
+            {
+                var corners = Corners(tileset.Tiles[id]);
+                var low = corners.Min();
+                if (corners.Max() == low)
+                    continue;
+                if (fallback < 0)
+                    fallback = id;
+                if (corners.Count(height => height > low) == 2 && !string.IsNullOrWhiteSpace(tileset.Tiles[id].Model))
+                    preview = id;
+            }
+
+            if (preview < 0)
+                preview = fallback;
+            if (preview < 0)
+                return null;
+
+            return new TilePaletteEntry(
+                ElevationBrushLabel,
+                new[] { preview },
+                Columns: 1,
+                Rows: 1,
+                tileset.Tiles[preview].Model ?? string.Empty,
+                IsElevation: true);
         }
 
         /// <summary>

@@ -18,4 +18,7 @@ public enum FieldStringId
     OpenScriptTooltip,
     MissingScript,
     UnknownResource,
+    ChooseColor,
+    ColorHexHint,
+    InvalidColorHex,
 }

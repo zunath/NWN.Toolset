@@ -35,6 +35,23 @@ public sealed class AreaPropertyCatalogTests
         }
     }
 
+    [TestMethod]
+    public void OnlyTheFourLightColoursAreMarkedAsColours()
+    {
+        var colours = AreaPropertyCatalog.Groups.SelectMany(group => group.Fields)
+            .Where(field => field.IsColor)
+            .Select(field => field.Id)
+            .ToArray();
+
+        CollectionAssert.AreEquivalent(
+            new[]
+            {
+                AreaPropertyFieldId.SunAmbientColor, AreaPropertyFieldId.SunDiffuseColor,
+                AreaPropertyFieldId.MoonAmbientColor, AreaPropertyFieldId.MoonDiffuseColor,
+            },
+            colours);
+    }
+
     private static void AssertField(
         AreaPropertyFieldId id,
         GffFieldType type,
