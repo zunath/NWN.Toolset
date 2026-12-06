@@ -1,4 +1,5 @@
 using Avalonia.Media;
+using Avalonia.Media.Immutable;
 
 namespace Nwn.Toolset.Avalonia.Areas.Tiles;
 
@@ -12,6 +13,10 @@ public sealed class TileLightOption
     /// <summary>"id - label", what the picker shows.</summary>
     public string Display { get; }
 
+    /// <summary>
+    /// The swatch. Immutable, so the option has no dispatcher affinity: a host can build the picker
+    /// rows off the UI thread, and a test can build them outside the headless session.
+    /// </summary>
     public IBrush Swatch { get; }
 
     public TileLightOption(int id, string label, Color color)
@@ -19,7 +24,7 @@ public sealed class TileLightOption
         Id = id;
         Label = label;
         Display = $"{id} - {label}";
-        Swatch = new SolidColorBrush(color);
+        Swatch = new ImmutableSolidColorBrush(color);
     }
 
     public TileLightOption(TileLightColor color) : this(color.Id, color.Label, color.Color)

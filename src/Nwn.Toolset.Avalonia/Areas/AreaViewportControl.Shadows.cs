@@ -80,7 +80,9 @@ public partial class AreaViewportControl
         long MaterialRevision,
         long MeshMetadataRevision,
         int ResolvedMaterials,
-        long AnimationFrame);
+        long AnimationFrame,
+        // The Ctrl+wheel scale preview: a new map per notch, compared by reference.
+        object? ScalePreview);
 
     private void InitializeShadows(bool isOpenGles)
     {
@@ -138,7 +140,8 @@ public partial class AreaViewportControl
                 _observedMaterialRevision,
                 _observedMeshMetadataRevision,
                 _rawTextureCache.Count,
-                animating ? _frameStamp : 0);
+                animating ? _frameStamp : 0,
+                _scalePreview);
 
             if (_lastShadowPassKey != key)
             {
@@ -313,10 +316,11 @@ public partial class AreaViewportControl
     }
 
     /// <summary>
-    /// Whether an instance of this kind is drawn at all, and so may cast. Every kind is drawn
-    /// today; a per-kind visibility filter belongs here so a hidden kind leaves no shadow behind.
+    /// Whether an instance of this kind is drawn at all, and so may cast. The pass is normally given
+    /// the scene already filtered by <see cref="HiddenInstanceKinds"/>; this keeps a hidden kind from
+    /// leaving a shadow behind even if a caller passes the unfiltered scene.
     /// </summary>
-    private bool CastsShadowForKind(InstanceMarker instance) => true;
+    private bool CastsShadowForKind(InstanceMarker instance) => !_hiddenInstanceKinds.Contains(instance.Kind);
 
     /// <summary>
     /// Decides whether one mesh casts, and sets up the depth program for it. Skips meshes the MDL

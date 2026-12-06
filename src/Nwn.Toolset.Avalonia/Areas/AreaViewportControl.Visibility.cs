@@ -26,8 +26,10 @@ public partial class AreaViewportControl
             _hiddenInstanceKinds = next;
             _visibilitySource = null;
             _visibilityResult = null;
-            // Trigger outlines are built per scene version, so they need a rebuild too.
+            // Trigger outlines are built per scene version, so they need a rebuild too, and the
+            // shadow map, which caches on the scene version, must drop the hidden kinds' shadows.
             _renderedSceneVersion = -1;
+            _lastShadowPassKey = null;
             RequestNextFrameRendering();
         }
     }
