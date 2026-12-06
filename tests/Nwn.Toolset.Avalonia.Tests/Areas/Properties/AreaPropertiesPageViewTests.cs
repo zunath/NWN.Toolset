@@ -118,7 +118,7 @@ public sealed class AreaPropertiesPageViewTests
                         .Where(header => header != null)
                         .ToList();
                     CollectionAssert.IsSubsetOf(
-                        new[] { "Area Properties", "Identity", "Flags", "Lighting", "Weather", "Loading" }, headers);
+                        new[] { "Area Properties", "General", "Environment", "Lighting", "Weather", "Scripts", "Loading" }, headers);
                     var titles = view.GetVisualDescendants().OfType<TextBlock>().Select(text => text.Text).ToList();
                     CollectionAssert.IsSubsetOf(
                         new[] { "Creatures", "Placeables", "Doors", "Waypoints", "Stores", "Sounds", "Triggers", "Items" },

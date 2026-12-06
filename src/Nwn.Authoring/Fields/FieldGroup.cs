@@ -16,5 +16,8 @@ namespace Nwn.Authoring.Fields
         /// whose fields fit one.
         /// </remarks>
         public string Tab { get; init; } = string.Empty;
+
+        /// <summary>A stable identifier that does not change with <see cref="Title"/>, or null when none is declared.</summary>
+        public string? Id { get; init; }
     }
 }

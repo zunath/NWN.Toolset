@@ -25,7 +25,7 @@ namespace Nwn.Authoring.Fields
         public static string GetText(
             JsonGffDocument document, FieldDescriptor descriptor, Func<uint, string?>? resolveStrRef = null)
         {
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             if (field == null)
                 return string.Empty;
 
@@ -47,13 +47,13 @@ namespace Nwn.Authoring.Fields
 
         public static long GetInteger(JsonGffDocument document, FieldDescriptor descriptor)
         {
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             return field?.GetInteger() ?? 0;
         }
 
         public static double GetFloat(JsonGffDocument document, FieldDescriptor descriptor)
         {
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             return field?.GetDouble() ?? 0.0;
         }
 
@@ -72,10 +72,10 @@ namespace Nwn.Authoring.Fields
             }
 
             JsonGffField.ValidateStringValue(descriptor.FieldType, value);
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             if (field == null)
             {
-                document.Root.Add(descriptor.FieldName,
+                OwnerForWrite(document, descriptor).Add(descriptor.FieldName,
                     JsonGffField.CreateScalar(descriptor.FieldType, JsonStringCodec.Encode(value)));
                 return;
             }
@@ -85,12 +85,13 @@ namespace Nwn.Authoring.Fields
 
         public static void SetInteger(JsonGffDocument document, FieldDescriptor descriptor, long value)
         {
+            value = Clamp(descriptor, value);
             JsonGffField.ValidateIntegerValue(descriptor.FieldType, value);
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             if (field == null)
             {
                 var raw = Encoding.ASCII.GetBytes(value.ToString(CultureInfo.InvariantCulture));
-                document.Root.Add(descriptor.FieldName, JsonGffField.CreateScalar(descriptor.FieldType, raw));
+                OwnerForWrite(document, descriptor).Add(descriptor.FieldName, JsonGffField.CreateScalar(descriptor.FieldType, raw));
                 return;
             }
 
@@ -103,13 +104,13 @@ namespace Nwn.Authoring.Fields
             // 32-bit float can itself overflow to infinity.
             JsonGffField.ValidateFiniteValue(
                 descriptor.FieldType == GffFieldType.Float ? (float)value : value);
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             if (field == null)
             {
                 var text = descriptor.FieldType == GffFieldType.Float
                     ? NimFloatFormatter.Format((float)value)
                     : NimFloatFormatter.Format(value);
-                document.Root.Add(descriptor.FieldName,
+                OwnerForWrite(document, descriptor).Add(descriptor.FieldName,
                     JsonGffField.CreateScalar(descriptor.FieldType, Encoding.ASCII.GetBytes(text)));
                 return;
             }
@@ -125,16 +126,76 @@ namespace Nwn.Authoring.Fields
             SetInteger(document, descriptor, value ? 1 : 0);
         }
 
+        /// <summary>True when the bit of <see cref="FieldDescriptor.BitMask"/> is set in the stored value.</summary>
+        public static bool GetBit(JsonGffDocument document, FieldDescriptor descriptor)
+        {
+            return (GetInteger(document, descriptor) & descriptor.BitMask) != 0;
+        }
+
+        /// <summary>
+        /// Sets or clears only the descriptor's bit, leaving every other bit as stored. A write that
+        /// would not change the stored value does nothing, so an untouched file stays untouched.
+        /// </summary>
+        public static void SetBit(JsonGffDocument document, FieldDescriptor descriptor, bool value)
+        {
+            if (descriptor.BitMask == 0)
+                throw new InvalidOperationException($"Field '{descriptor.FieldName}' declares no bit mask.");
+
+            var current = GetInteger(document, descriptor);
+            var updated = value ? current | descriptor.BitMask : current & ~descriptor.BitMask;
+            if (updated != current)
+                SetInteger(document, descriptor, updated);
+        }
+
+        /// <summary>Limits a slider value to the descriptor's range; other kinds pass through.</summary>
+        public static long Clamp(FieldDescriptor descriptor, long value)
+        {
+            if (descriptor.Kind != EditorKind.Slider)
+                return value;
+
+            if (descriptor.Minimum is { } minimum && value < minimum)
+                value = minimum;
+            if (descriptor.Maximum is { } maximum && value > maximum)
+                value = maximum;
+            return value;
+        }
+
+        /// <summary>The struct holding the field, or null when its parent struct is absent.</summary>
+        private static JsonGffStruct? Owner(JsonGffDocument document, FieldDescriptor descriptor)
+        {
+            if (descriptor.ParentStruct == null)
+                return document.Root;
+
+            return document.Root.GetOrNull(descriptor.ParentStruct)?.Struct;
+        }
+
+        /// <summary>The struct to write the field into, creating the parent struct when it is missing.</summary>
+        private static JsonGffStruct OwnerForWrite(JsonGffDocument document, FieldDescriptor descriptor)
+        {
+            if (descriptor.ParentStruct == null)
+                return document.Root;
+
+            var parent = document.Root.GetOrNull(descriptor.ParentStruct);
+            if (parent == null)
+            {
+                parent = JsonGffField.CreateStruct(descriptor.ParentStructId);
+                document.Root.Add(descriptor.ParentStruct, parent);
+            }
+
+            return parent.Struct ?? throw new InvalidOperationException(
+                $"Field '{descriptor.ParentStruct}' is not a struct.");
+        }
+
         private static JsonGffField GetOrCreate(JsonGffDocument document, FieldDescriptor descriptor)
         {
-            var field = document.Root.GetOrNull(descriptor.FieldName);
+            var field = Owner(document, descriptor)?.GetOrNull(descriptor.FieldName);
             if (field != null)
                 return field;
 
             field = descriptor.FieldType == GffFieldType.CExoLocString
                 ? JsonGffField.CreateLocString()
                 : JsonGffField.CreateScalar(descriptor.FieldType, JsonStringCodec.Encode(string.Empty));
-            document.Root.Add(descriptor.FieldName, field);
+            OwnerForWrite(document, descriptor).Add(descriptor.FieldName, field);
             return field;
         }
     }

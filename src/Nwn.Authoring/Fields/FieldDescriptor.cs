@@ -48,5 +48,35 @@ namespace Nwn.Authoring.Fields
         /// be able to produce at all.
         /// </remarks>
         public bool IsRequired { get; init; }
+
+        /// <summary>
+        /// Name of a struct field at the document root that holds this field, or null when the field
+        /// is a root field. The struct is created only when a changed value is first written to it.
+        /// </summary>
+        public string? ParentStruct { get; init; }
+
+        /// <summary>GFF struct id given to <see cref="ParentStruct"/> when it has to be created.</summary>
+        public uint ParentStructId { get; init; }
+
+        /// <summary>Lowest value of a <see cref="EditorKind.Slider"/> field.</summary>
+        public long? Minimum { get; init; }
+
+        /// <summary>Highest value of a <see cref="EditorKind.Slider"/> field.</summary>
+        public long? Maximum { get; init; }
+
+        /// <summary>Text shown after a slider's number, such as "%".</summary>
+        public string? Suffix { get; init; }
+
+        /// <summary>The bit a <see cref="EditorKind.BitToggle"/> field edits, as a mask (4 for the third bit).</summary>
+        public long BitMask { get; init; }
+
+        /// <summary>Caption of the "bit clear" option of a <see cref="EditorKind.BitToggle"/> field.</summary>
+        public string? OffLabel { get; init; }
+
+        /// <summary>Caption of the "bit set" option of a <see cref="EditorKind.BitToggle"/> field.</summary>
+        public string? OnLabel { get; init; }
+
+        /// <summary>The options of a <see cref="EditorKind.FixedChoices"/> field.</summary>
+        public IReadOnlyList<FieldChoice>? Choices { get; init; }
     }
 }

@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Nwn.Authoring.Fields;
 using Nwn.Authoring.Resources;
 using Nwn.Toolset.Avalonia.Fields;
 
@@ -7,7 +8,8 @@ namespace Nwn.Toolset.Avalonia.Areas.Properties;
 
 /// <summary>
 /// The area document's Properties page: the native area property groups above one expandable
-/// section per placed-instance list.
+/// section per placed-instance list. Each <see cref="EditorGroup"/> carries a stable
+/// <see cref="EditorGroup.Id"/> (the <c>AreaPropertyGroupId</c> name) for hosts that lay groups out themselves.
 /// </summary>
 /// <remarks>
 /// The page owns presentation state that belongs to the open document rather than its transient
@@ -35,16 +37,26 @@ public partial class AreaPropertiesPageViewModel : ObservableObject
     /// <param name="texts">The page's captions; English when omitted.</param>
     /// <param name="choices">Game-data choices for numeric area properties; plain numbers when null.</param>
     /// <param name="policy">Fields the host leaves out or shows read-only.</param>
+    /// <param name="scriptSlotHost">Lets the area script slots browse, open and validate; plain text when null.</param>
+    /// <param name="instanceContext">
+    /// The instances (GIT) document and its transaction. The Audio group lives there and is built only
+    /// when this is supplied.
+    /// </param>
+    /// <param name="audioPreview">Adds Play/Stop to music and ambient sound fields when supplied.</param>
     public AreaPropertiesPageViewModel(
         EditorFieldContext areaContext,
         AreaPropertiesTexts? texts = null,
         IAreaPropertyChoiceSource? choices = null,
-        AreaPropertyFieldPolicy? policy = null)
+        AreaPropertyFieldPolicy? policy = null,
+        IScriptSlotHost? scriptSlotHost = null,
+        EditorFieldContext? instanceContext = null,
+        IAreaAudioPreview? audioPreview = null)
     {
         ArgumentNullException.ThrowIfNull(areaContext);
         Texts = texts ?? AreaPropertiesTexts.English;
         _choices = choices;
-        foreach (var group in AreaPropertyFieldGroups.Create(areaContext, Texts, choices, policy))
+        foreach (var group in AreaPropertyFieldGroups.Create(
+                     areaContext, Texts, choices, policy, scriptSlotHost, instanceContext, audioPreview))
             AreaPropertyGroups.Add(group);
     }
 
@@ -80,7 +92,8 @@ public partial class AreaPropertiesPageViewModel : ObservableObject
         var fields = AreaPropertyGroups.SelectMany(group => group.Fields).ToArray();
         foreach (var field in fields.OfType<LocStringFieldViewModel>())
             field.RefreshFromDocument();
-        foreach (var field in fields.OfType<DropdownFieldViewModel>())
+        foreach (var field in fields.OfType<DropdownFieldViewModel>()
+                     .Where(field => field.Descriptor.Kind == EditorKind.TwoDaDropdown))
             field.RefreshOptions(AreaPropertyFieldGroups.OptionsFor(field.Descriptor.LookupKey, _choices));
         foreach (var section in Sections)
             section.RefreshTlkLabels();

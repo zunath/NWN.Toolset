@@ -44,6 +44,24 @@ namespace Nwn.Authoring.Fields
         /// A colour packed into a dword the way the engine stores area light and fog colours:
         /// 0x00BBGGRR, red in the low byte. Edited as a swatch with #RRGGBB entry.
         /// </summary>
-        Color
+        Color,
+
+        /// <summary>
+        /// One bit of an integer field (<see cref="FieldDescriptor.BitMask"/>) shown as a two-option
+        /// segmented control. Writing flips only that bit and leaves its neighbours alone.
+        /// </summary>
+        BitToggle,
+
+        /// <summary>
+        /// An integer bounded by <see cref="FieldDescriptor.Minimum"/> and
+        /// <see cref="FieldDescriptor.Maximum"/>, edited with a slider and a compact number box.
+        /// </summary>
+        Slider,
+
+        /// <summary>
+        /// An integer chosen from the options declared in <see cref="FieldDescriptor.Choices"/>
+        /// rather than from a 2DA.
+        /// </summary>
+        FixedChoices
     }
 }
