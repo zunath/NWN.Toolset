@@ -65,6 +65,12 @@ namespace Nwn.Preview.Scene
         public int TileFade { get; init; }
 
         /// <summary>
+        /// Whether the source node's MDL <c>shadow</c> flag lets this mesh cast shadows. True for
+        /// every mesh that does not carry the flag (all binary models today).
+        /// </summary>
+        public bool CastsShadow { get; init; } = true;
+
+        /// <summary>
         /// Accumulated node-to-model transform: this node's own SRT composed with every ancestor
         /// up to (but not including) a transform for the model root itself. See the MDL scene preparation transform composition.
         /// </summary>

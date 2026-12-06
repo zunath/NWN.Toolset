@@ -103,6 +103,27 @@ namespace Nwn.Authoring.Documents.Native
             set => Root.SetInt("MoonFogAmount", GffFieldType.Byte, value ?? 0);
         }
 
+        /// <summary>Whether the sun casts shadows (the .are <c>SunShadows</c> byte).</summary>
+        public bool? SunShadows
+        {
+            get => Root.GetIntOrNull("SunShadows") is { } value ? value != 0 : null;
+            set => Root.SetInt("SunShadows", GffFieldType.Byte, value == true ? 1 : 0);
+        }
+
+        /// <summary>Whether the moon casts shadows (the .are <c>MoonShadows</c> byte).</summary>
+        public bool? MoonShadows
+        {
+            get => Root.GetIntOrNull("MoonShadows") is { } value ? value != 0 : null;
+            set => Root.SetInt("MoonShadows", GffFieldType.Byte, value == true ? 1 : 0);
+        }
+
+        /// <summary>How dark shadows are, 0-100 (the .are <c>ShadowOpacity</c> byte).</summary>
+        public int? ShadowOpacity
+        {
+            get => Root.GetIntOrNull("ShadowOpacity");
+            set => Root.SetInt("ShadowOpacity", GffFieldType.Byte, value ?? 0);
+        }
+
         public int? SkyBox
         {
             get => Root.GetIntOrNull("SkyBox");

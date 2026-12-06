@@ -23,6 +23,12 @@ public class MdlTrimeshNode : MdlNode
 
     public int TileFade { get; set; }
 
+    /// <summary>
+    /// The ASCII <c>shadow</c> flag: whether this mesh casts shadows. True unless the model says 0.
+    /// Only the ASCII reader fills it; binary models keep the default.
+    /// </summary>
+    public bool CastsShadow { get; set; } = true;
+
     public string Bitmap { get; set; } = string.Empty;
 
     /// <summary>

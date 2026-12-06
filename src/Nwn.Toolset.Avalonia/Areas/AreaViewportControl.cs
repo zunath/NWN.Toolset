@@ -344,6 +344,7 @@ vec4 ResolveTintMapColor()
     return paletteColor;
 }
 
+" + AreaShadowShaders.ReceiverDeclarations + @"
 void main()
 {
     vec4 texColor = hasTintMap
@@ -377,7 +378,8 @@ void main()
 
     // Two-sided lighting (abs, not max) - NWN tile/prop meshes have inconsistent winding.
     float diff = abs(dot(norm, lightDir));
-    vec3 result = (ambientColor + diff * lightColor) * texColor.rgb;
+    float directLight = 1.0 - shadowStrength * (1.0 - ShadowVisibility(normalize(Normal)));
+    vec3 result = (ambientColor + diff * directLight * lightColor) * texColor.rgb;
     if (hasTexture && hasEnvironmentMap)
     {
         // Aurora renders this as two passes: an unlit environment map first, then the normally
@@ -403,7 +405,7 @@ void main()
         vec3 viewDir = normalize(cameraPos - WorldPos);
         vec3 halfDir = normalize(lightDir + viewDir);
         float spec = pow(abs(dot(norm, halfDir)), shininess);
-        result += spec * texture(specularTexture, TexCoord).rgb * lightColor;
+        result += spec * directLight * texture(specularTexture, TexCoord).rgb * lightColor;
     }
 
     if (fogDensity > 0.0)
@@ -2889,6 +2891,7 @@ void main()
 
                 _uniformLocations.Clear(); // Locations are per-program; a fresh program invalidates any cached ones.
                 BuildStaticMeshes();
+                InitializeShadows(isOpenGLES);
                 _renderedSceneVersion = -1;
                 _batchedTiles = null;
 
@@ -2954,6 +2957,7 @@ void main()
                         _hasHighlightBuffer = false;
                     }
 
+                    DisposeShadows();
                     _depthPrecisionTarget.Dispose(_gl);
 
                     if (_shaderProgram != 0)
@@ -3373,6 +3377,7 @@ void main()
             _lastView = view;
             _lastProjection = projection;
             _viewProjection = view * projection;
+            RenderShadowMapIfNeeded(scene, aspect);
 
             _gl!.UseProgram(_shaderProgram);
             SetUniformMatrix4("view", view);
@@ -3405,6 +3410,7 @@ void main()
             SetUniformVec2("uvScale", Vector2.One);
             SetUniformVec2("uvOffset", Vector2.Zero);
             SetUniformBool("useTextureAlpha", false);
+            BindShadowUniforms(scene);
 
             DrawTileBatches(HidesCeilings(scene));
 

@@ -64,6 +64,7 @@ namespace Nwn.Preview.Thumbnails
                         Indices = mesh.Indices,
                         DiffuseColor = mesh.DiffuseColor,
                         TileFade = mesh.TileFade,
+                        CastsShadow = mesh.CastsShadow,
                         Transform = mesh.Transform * placement
                     };
                     copyMeshMetadata?.Invoke(mesh, composed);

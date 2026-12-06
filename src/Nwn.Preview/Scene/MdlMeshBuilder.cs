@@ -467,7 +467,8 @@ namespace Nwn.Preview.Scene
                 AnimationFrames = animationFrames,
                 AnimationPositions = animationPositions,
                 AnimationNormals = animationNormals,
-                TileFade = mesh.TileFade
+                TileFade = mesh.TileFade,
+                CastsShadow = mesh.CastsShadow
             };
         }
 
