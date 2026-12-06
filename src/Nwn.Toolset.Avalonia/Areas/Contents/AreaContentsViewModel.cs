@@ -420,7 +420,7 @@ public partial class AreaContentsViewModel : ObservableObject
         int depth,
         bool leadWithName)
     {
-        var position = $"{entry.Position.X:0.0}, {entry.Position.Y:0.0}";
+        var position = $"{entry.Position.X:0.000}, {entry.Position.Y:0.000}";
         return new AreaContentsNodeViewModel(
             AreaContentsNodeKind.Instance,
             entry.ResourceType,
