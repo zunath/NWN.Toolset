@@ -5,4 +5,8 @@ public sealed record AreaInstanceDetailEditDescriptions(
     string Tag,
     string Position,
     string Facing,
-    string Geometry);
+    string Geometry)
+{
+    /// <summary>Description of a visual-transform (scale, rotate, translate) edit.</summary>
+    public string Transform { get; init; } = "Transform instance";
+}

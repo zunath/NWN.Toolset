@@ -9,11 +9,23 @@ namespace Nwn.Toolset.Avalonia.Appearances.Views;
 public partial class AppearanceGalleryView : UserControl
 {
     private const double LoadAheadPixels = 500;
+    private const double UnboundedHeight = 560;
 
     public AppearanceGalleryView()
     {
         InitializeComponent();
     }
+
+    /// <summary>
+    /// The gallery's tile list virtualizes against the height it is given. Hosted inside a scroll
+    /// viewer (the area inspector) it is measured with unbounded height, which would realize every
+    /// loaded tile and never scroll or load more; give it a working height in that case. A bounded
+    /// host (a document tab) is untouched.
+    /// </summary>
+    protected override global::Avalonia.Size MeasureOverride(global::Avalonia.Size availableSize) =>
+        base.MeasureOverride(double.IsInfinity(availableSize.Height)
+            ? new global::Avalonia.Size(availableSize.Width, UnboundedHeight)
+            : availableSize);
 
     private void OnTileLoaded(object? sender, RoutedEventArgs e)
     {

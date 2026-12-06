@@ -9,7 +9,7 @@ using Nwn.Authoring.Resources;
 namespace Nwn.Toolset.Avalonia.Areas;
 
 /// <summary>Edits the tag and transform of one selected area instance through its host transaction.</summary>
-public class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailFormState
+public partial class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailFormState, IAreaInstanceFacingState
 {
     private readonly ModuleResourceType _type;
     private readonly Func<string, Action, bool> _edit;
@@ -67,19 +67,19 @@ public class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailForm
     public double DetailX
     {
         get => _detailX;
-        set => SetTransformValue(ref _detailX, value, ApplyPosition);
+        set => SetTransformValue(ref _detailX, value, ApplyPosition, displayDecimals: 3);
     }
 
     public double DetailY
     {
         get => _detailY;
-        set => SetTransformValue(ref _detailY, value, ApplyPosition);
+        set => SetTransformValue(ref _detailY, value, ApplyPosition, displayDecimals: 3);
     }
 
     public double DetailZ
     {
         get => _detailZ;
-        set => SetTransformValue(ref _detailZ, value, ApplyPosition);
+        set => SetTransformValue(ref _detailZ, value, ApplyPosition, displayDecimals: 3);
     }
 
     public double DetailXOrientation
@@ -141,11 +141,13 @@ public class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailForm
                 SetDetailYOrientation(0);
                 SetDetailTriggerWidth(0);
                 SetDetailTriggerHeight(0);
+                ClearExtendedValues();
                 return;
             }
 
             _currentInstance = instance;
             LoadValues(instance);
+            ResetTransformPresentation();
         }
         finally
         {
@@ -170,6 +172,7 @@ public class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailForm
                 SetDetailYOrientation(0);
                 SetDetailTriggerWidth(0);
                 SetDetailTriggerHeight(0);
+                ClearExtendedValues();
                 return;
             }
 
@@ -202,13 +205,25 @@ public class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailForm
             SetDetailTriggerWidth(0);
             SetDetailTriggerHeight(0);
         }
+
+        LoadExtendedValues(instance);
     }
 
+    // displayDecimals: when set, an edit that only differs below that many decimals is dropped. The boxes
+    // show rounded values and re-commit their text when focus leaves, which must not write the file.
     private void SetTransformValue(ref double field, double value, Func<bool> apply,
-        [CallerMemberName] string? propertyName = null)
+        [CallerMemberName] string? propertyName = null, int? displayDecimals = null)
     {
         if (field.Equals(value))
             return;
+
+        if (!_loading && IsFiniteSingle(value) && IsFiniteSingle(field) &&
+            ((float)field == (float)value ||
+             (displayDecimals is { } decimals &&
+              Math.Round(field, decimals) == Math.Round(value, decimals))))
+        {
+            return;
+        }
 
         if (_loading)
         {
@@ -266,8 +281,11 @@ public class AreaInstanceDetailState : ObservableObject, IAreaInstanceDetailForm
 
         var xOrientation = (float)_detailXOrientation;
         var yOrientation = (float)_detailYOrientation;
-        return TryApply(_editDescriptions.Facing, instance =>
+        var applied = TryApply(_editDescriptions.Facing, instance =>
             InstanceFieldMap.SetOrientation(_type, instance, xOrientation, yOrientation));
+        if (applied)
+            SyncFacingFromInstance();
+        return applied;
     }
 
     private bool ApplyGeometry()

@@ -214,6 +214,68 @@ namespace Nwn.Authoring.Areas.Placement
         }
 
         /// <summary>
+        /// Reads the instance's heading as one angle in degrees, 0 (due east) up to but excluding 360,
+        /// counter-clockwise. Placeables and doors report their stored "Bearing" directly; the other
+        /// kinds report the angle of their orientation vector. Ambient sounds have no heading and report 0.
+        /// </summary>
+        public static double GetFacingDegrees(ResourceType type, JsonGffStruct instance)
+        {
+            double radians;
+            switch (type)
+            {
+                case ResourceType.Utd:
+                case ResourceType.Utp:
+                    radians = instance.GetSingleOrNull("Bearing") ?? 0f;
+                    break;
+                case ResourceType.Uts:
+                    return 0;
+                default:
+                    var (x, y) = GetOrientation(type, instance);
+                    radians = Math.Atan2(y, x);
+                    break;
+            }
+
+            return WrapDegrees(radians * 180.0 / Math.PI);
+        }
+
+        /// <summary>
+        /// Sets the heading from an angle in degrees (any value; it wraps). Goes through the same stored
+        /// representation as <see cref="SetOrientation"/>: a Bearing in -pi..pi for placeables and
+        /// doors, a unit XOrientation/YOrientation for the rest.
+        /// </summary>
+        public static void SetFacingDegrees(ResourceType type, JsonGffStruct instance, double degrees)
+        {
+            var wrapped = WrapDegrees(degrees);
+            switch (type)
+            {
+                case ResourceType.Utd:
+                case ResourceType.Utp:
+                    var bearing = wrapped > 180.0 ? wrapped - 360.0 : wrapped;
+                    instance.SetSingle("Bearing", (float)(bearing * Math.PI / 180.0));
+                    break;
+                case ResourceType.Uts:
+                    break;
+                default:
+                    var radians = wrapped * Math.PI / 180.0;
+                    SetOrientation(type, instance, SnapToZero(Math.Cos(radians)), SnapToZero(Math.Sin(radians)));
+                    break;
+            }
+        }
+
+        /// <summary>Wraps an angle into 0 (inclusive) .. 360 (exclusive).</summary>
+        public static double WrapDegrees(double degrees)
+        {
+            var wrapped = degrees % 360.0;
+            if (wrapped < 0)
+                wrapped += 360.0;
+            return wrapped >= 360.0 ? 0.0 : wrapped;
+        }
+
+        // cos(90 deg) is 6e-17, which would be stored as a visible exponent; a heading this close to an
+        // axis is on the axis.
+        private static float SnapToZero(double value) => Math.Abs(value) < 1e-9 ? 0f : (float)value;
+
+        /// <summary>
         /// Forces a heading to the (cos, sin) unit vector the rest of the pipeline assumes.
         /// </summary>
         /// <remarks>
@@ -272,7 +334,7 @@ namespace Nwn.Authoring.Areas.Placement
         /// A reader for one transform component, whichever shape the instance stores, or null when it
         /// stores no transform at all.
         /// </summary>
-        private static Func<string, float?>? ComponentReader(JsonGffStruct instance)
+        internal static Func<string, float?>? ComponentReader(JsonGffStruct instance)
         {
             if (instance.GetOrNull("VisualTransform")?.Struct is { } transform)
                 return name => transform.GetSingleOrNull(name);

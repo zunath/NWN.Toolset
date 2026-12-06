@@ -1,0 +1,125 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:properties="using:Nwn.Toolset.Avalonia.Areas.Properties"
+             xmlns:areas="using:Nwn.Toolset.Avalonia.Areas"
+             xmlns:variables="using:Nwn.Toolset.Avalonia.Variables"
+             xmlns:doorViews="using:Nwn.Toolset.Avalonia.Doors.Views"
+             xmlns:waypointViews="using:Nwn.Toolset.Avalonia.Waypoints.Views"
+             xmlns:soundViews="using:Nwn.Toolset.Avalonia.Sounds.Views"
+             xmlns:triggerViews="using:Nwn.Toolset.Avalonia.Triggers.Views"
+             x:Class="Nwn.Toolset.Avalonia.Areas.Properties.Views.AreaInstanceSelectionView"
+             x:CompileBindings="True"
+             x:DataType="properties:AreaInstanceSectionViewModel">
+
+  <!-- Everything that edits the selected instance of one section: position and heading, the visual
+       transform, the Aurora comment, local variables and the kind's typed behavior editor. It is
+       built for a 360 px column: every row wraps or stacks, and nothing here has a fixed height, so
+       the editors grow to their content and the host's one scroll viewer scrolls them. -->
+  <StackPanel IsVisible="{Binding HasSelection}" Spacing="6">
+    <StackPanel Orientation="Horizontal" Spacing="6">
+      <TextBlock Text="{Binding TemplateLabel}" Foreground="{DynamicResource InkSecondaryBrush}" />
+      <TextBlock Text="{Binding SelectedRow.TemplateResRef}" TextWrapping="Wrap" />
+    </StackPanel>
+
+    <areas:AreaInstanceDetailForm />
+
+    <Expander x:Name="TransformExpander" Header="{Binding InstanceLabels.Transform}"
+              IsVisible="{Binding SupportsVisualTransform}" HorizontalAlignment="Stretch"
+              IsExpanded="{Binding TransformExpanded, Mode=TwoWay}">
+      <StackPanel Spacing="4" Margin="0,4">
+        <StackPanel.Styles>
+          <Style Selector="NumericUpDown">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="MinWidth" Value="150" />
+          </Style>
+        </StackPanel.Styles>
+
+        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+          <TextBlock Grid.Column="0" Text="{Binding InstanceLabels.Scale}" VerticalAlignment="Center" />
+          <ToggleButton x:Name="ScaleLockToggle" Grid.Column="1" Content="{Binding InstanceLabels.ScaleLock}"
+                        IsChecked="{Binding IsScaleLocked, Mode=TwoWay}" />
+        </Grid>
+        <NumericUpDown x:Name="UniformScaleInput" IsVisible="{Binding IsScaleLocked}"
+                       FormatString="0.0##" Minimum="0.001" Increment="0.05"
+                       Value="{Binding DetailUniformScale, Mode=TwoWay}" />
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4"
+              IsVisible="{Binding !IsScaleLocked}">
+          <TextBlock Grid.Row="0" Text="{Binding InstanceLabels.X}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="ScaleXInput" Grid.Row="0" Grid.Column="1" FormatString="0.0##" Minimum="0.001"
+                         Increment="0.05" Value="{Binding DetailScaleX, Mode=TwoWay}" />
+          <TextBlock Grid.Row="1" Text="{Binding InstanceLabels.Y}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="ScaleYInput" Grid.Row="1" Grid.Column="1" FormatString="0.0##" Minimum="0.001"
+                         Increment="0.05" Value="{Binding DetailScaleY, Mode=TwoWay}" />
+          <TextBlock Grid.Row="2" Text="{Binding InstanceLabels.Z}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="ScaleZInput" Grid.Row="2" Grid.Column="1" FormatString="0.0##" Minimum="0.001"
+                         Increment="0.05" Value="{Binding DetailScaleZ, Mode=TwoWay}" />
+        </Grid>
+
+        <TextBlock Text="{Binding InstanceLabels.Rotate}" Margin="0,4,0,0" />
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+          <TextBlock Grid.Row="0" Text="{Binding InstanceLabels.X}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="RotateXInput" Grid.Row="0" Grid.Column="1" FormatString="0.0##" Increment="5"
+                         Value="{Binding DetailRotateX, Mode=TwoWay}" />
+          <TextBlock Grid.Row="1" Text="{Binding InstanceLabels.Y}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="RotateYInput" Grid.Row="1" Grid.Column="1" FormatString="0.0##" Increment="5"
+                         Value="{Binding DetailRotateY, Mode=TwoWay}" />
+          <TextBlock Grid.Row="2" Text="{Binding InstanceLabels.Z}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="RotateZInput" Grid.Row="2" Grid.Column="1" FormatString="0.0##" Increment="5"
+                         Value="{Binding DetailRotateZ, Mode=TwoWay}" />
+        </Grid>
+
+        <TextBlock Text="{Binding InstanceLabels.Translate}" Margin="0,4,0,0" />
+        <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="4">
+          <TextBlock Grid.Row="0" Text="{Binding InstanceLabels.X}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="TranslateXInput" Grid.Row="0" Grid.Column="1" FormatString="0.000" Increment="0.1"
+                         Value="{Binding DetailTranslateX, Mode=TwoWay}" />
+          <TextBlock Grid.Row="1" Text="{Binding InstanceLabels.Y}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="TranslateYInput" Grid.Row="1" Grid.Column="1" FormatString="0.000" Increment="0.1"
+                         Value="{Binding DetailTranslateY, Mode=TwoWay}" />
+          <TextBlock Grid.Row="2" Text="{Binding InstanceLabels.Z}" VerticalAlignment="Center" />
+          <NumericUpDown x:Name="TranslateZInput" Grid.Row="2" Grid.Column="1" FormatString="0.000" Increment="0.1"
+                         Value="{Binding DetailTranslateZ, Mode=TwoWay}" />
+        </Grid>
+
+        <Button x:Name="ResetTransformButton" Content="{Binding InstanceLabels.ResetTransform}"
+                Command="{Binding ResetTransformCommand}" HorizontalAlignment="Left" Margin="0,4,0,0" />
+      </StackPanel>
+    </Expander>
+
+    <StackPanel Spacing="2">
+      <TextBlock Text="{Binding CommentLabel}" />
+      <TextBox x:Name="CommentInput" Text="{Binding DetailComment, Mode=TwoWay}"
+               AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="160" />
+    </StackPanel>
+
+    <Expander Header="{Binding LocalVariablesHeader}"
+              IsVisible="{Binding VarTableSection, Converter={x:Static ObjectConverters.IsNotNull}}"
+              HorizontalAlignment="Stretch" IsExpanded="False">
+      <variables:VarTableSectionView DataContext="{Binding VarTableSection}" />
+    </Expander>
+
+    <!-- The typed editors size to their content: the host scrolls, not the editor. -->
+    <Border IsVisible="{Binding UsesDoorEditor}">
+      <doorViews:DoorBehaviorEditorView DataContext="{Binding DoorEditor}" />
+    </Border>
+
+    <!-- Waypoint placements carry their behavior fields directly in the area's GIT. Transform
+         remains an area concern; every other field belongs to the same editor used by a UTW
+         blueprint. -->
+    <StackPanel IsVisible="{Binding HasWaypointBehaviorEditor}">
+      <waypointViews:WaypointBehaviorEditorView DataContext="{Binding WaypointEditor}" />
+    </StackPanel>
+
+    <!-- A placed trigger owns its tag, destination, trap and script fields in the typed editor.
+         Transform and geometry stay in the form above. -->
+    <StackPanel IsVisible="{Binding HasTriggerBehaviorEditor}">
+      <triggerViews:TriggerBehaviorEditorView DataContext="{Binding TriggerEditor}" />
+    </StackPanel>
+
+    <!-- A placed sound owns all UTS behavior fields itself. World position remains an area
+         concern; Elevation is a sound falloff value inside the editor. -->
+    <StackPanel IsVisible="{Binding HasSoundBehaviorEditor}">
+      <soundViews:SoundBehaviorEditorView DataContext="{Binding SoundEditor}" />
+    </StackPanel>
+  </StackPanel>
+</UserControl>

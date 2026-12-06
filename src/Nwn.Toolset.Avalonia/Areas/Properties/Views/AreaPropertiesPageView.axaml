@@ -1,14 +1,9 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:properties="using:Nwn.Toolset.Avalonia.Areas.Properties"
-             xmlns:areas="using:Nwn.Toolset.Avalonia.Areas"
+             xmlns:views="using:Nwn.Toolset.Avalonia.Areas.Properties.Views"
              xmlns:fields="using:Nwn.Toolset.Avalonia.Fields"
              xmlns:fieldViews="using:Nwn.Toolset.Avalonia.Fields.Views"
-             xmlns:variables="using:Nwn.Toolset.Avalonia.Variables"
-             xmlns:doorViews="using:Nwn.Toolset.Avalonia.Doors.Views"
-             xmlns:waypointViews="using:Nwn.Toolset.Avalonia.Waypoints.Views"
-             xmlns:soundViews="using:Nwn.Toolset.Avalonia.Sounds.Views"
-             xmlns:triggerViews="using:Nwn.Toolset.Avalonia.Triggers.Views"
              x:Class="Nwn.Toolset.Avalonia.Areas.Properties.Views.AreaPropertiesPageView"
              x:CompileBindings="True"
              x:DataType="properties:AreaPropertiesPageViewModel">
@@ -90,53 +85,13 @@
                 <DataGrid.Columns>
                   <DataGridTextColumn Header="Tag" Binding="{Binding Tag}" Width="2*" x:DataType="properties:InstanceRow" />
                   <DataGridTextColumn Header="Template" Binding="{Binding TemplateResRef}" Width="2*" x:DataType="properties:InstanceRow" />
-                  <DataGridTextColumn Header="X" Binding="{Binding X}" Width="*" x:DataType="properties:InstanceRow" />
-                  <DataGridTextColumn Header="Y" Binding="{Binding Y}" Width="*" x:DataType="properties:InstanceRow" />
-                  <DataGridTextColumn Header="Z" Binding="{Binding Z}" Width="*" x:DataType="properties:InstanceRow" />
+                  <DataGridTextColumn Header="X" Binding="{Binding X, StringFormat='{}{0:0.000}'}" Width="*" x:DataType="properties:InstanceRow" />
+                  <DataGridTextColumn Header="Y" Binding="{Binding Y, StringFormat='{}{0:0.000}'}" Width="*" x:DataType="properties:InstanceRow" />
+                  <DataGridTextColumn Header="Z" Binding="{Binding Z, StringFormat='{}{0:0.000}'}" Width="*" x:DataType="properties:InstanceRow" />
                 </DataGrid.Columns>
               </DataGrid>
 
-              <StackPanel IsVisible="{Binding HasSelection}" Spacing="4">
-                <Border IsVisible="{Binding UsesDoorEditor}">
-                  <doorViews:DoorBehaviorEditorView DataContext="{Binding DoorEditor}" MinHeight="520" />
-                </Border>
-                <!-- Every non-sound instance keeps the generic detail form. -->
-                <StackPanel IsVisible="{Binding !HasSoundBehaviorEditor}" Spacing="4">
-                  <areas:AreaInstanceDetailForm />
-                  <Expander Header="{Binding LocalVariablesHeader}"
-                            IsVisible="{Binding VarTableSection, Converter={x:Static ObjectConverters.IsNotNull}}"
-                            HorizontalAlignment="Stretch" IsExpanded="False">
-                    <variables:VarTableSectionView DataContext="{Binding VarTableSection}" />
-                  </Expander>
-                </StackPanel>
-
-                <!-- Waypoint placements carry their behavior fields directly in the area's
-                     GIT. Transform remains an area concern; every other field belongs to the
-                     same editor used by a UTW blueprint. -->
-                <StackPanel IsVisible="{Binding HasWaypointBehaviorEditor}" Spacing="8">
-                  <waypointViews:WaypointBehaviorEditorView DataContext="{Binding WaypointEditor}" Height="620" />
-                </StackPanel>
-
-                <!-- A placed trigger owns its tag, destination, trap and script fields in the typed
-                     editor. Transform and geometry stay in the area's form above it. -->
-                <StackPanel IsVisible="{Binding HasTriggerBehaviorEditor}" Spacing="8">
-                  <triggerViews:TriggerBehaviorEditorView DataContext="{Binding TriggerEditor}" Height="520" />
-                </StackPanel>
-
-                <!-- A placed sound owns all UTS behavior fields itself. World position remains
-                     an area concern; Elevation is a sound falloff value inside the editor. -->
-                <StackPanel IsVisible="{Binding HasSoundBehaviorEditor}" Spacing="8">
-                  <Grid ColumnDefinitions="24,*,24,*,24,*" ColumnSpacing="6">
-                    <TextBlock Grid.Column="0" Text="{Binding InstanceLabels.X}" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Column="1" Value="{Binding DetailX, Mode=TwoWay}" Increment="0.5" />
-                    <TextBlock Grid.Column="2" Text="{Binding InstanceLabels.Y}" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Column="3" Value="{Binding DetailY, Mode=TwoWay}" Increment="0.5" />
-                    <TextBlock Grid.Column="4" Text="{Binding InstanceLabels.Z}" VerticalAlignment="Center" />
-                    <NumericUpDown Grid.Column="5" Value="{Binding DetailZ, Mode=TwoWay}" Increment="0.5" />
-                  </Grid>
-                  <soundViews:SoundBehaviorEditorView DataContext="{Binding SoundEditor}" Height="620" />
-                </StackPanel>
-              </StackPanel>
+              <views:AreaInstanceSelectionView />
             </StackPanel>
           </Expander>
         </DataTemplate>

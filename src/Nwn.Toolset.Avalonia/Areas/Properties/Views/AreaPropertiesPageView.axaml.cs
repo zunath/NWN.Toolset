@@ -10,7 +10,11 @@ namespace Nwn.Toolset.Avalonia.Areas.Properties.Views;
 /// </summary>
 public sealed partial class AreaPropertiesPageView : UserControl
 {
-    public AreaPropertiesPageView() => InitializeComponent();
+    public AreaPropertiesPageView()
+    {
+        InitializeComponent();
+        DataGridWheelForwarding.Attach(this);
+    }
 
     /// <summary>Scrolls the host's Properties area to <paramref name="section"/>'s card, if it is shown.</summary>
     public bool BringSectionIntoView(AreaInstanceSectionViewModel section)

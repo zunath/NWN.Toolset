@@ -45,11 +45,11 @@
       </TabItem>
 
       <TabItem Header="{Binding Texts.TabBehavior}">
-        <Grid ColumnDefinitions="210,*">
-          <sharedBehaviors:BehaviorRailView Grid.Column="0" Items="{Binding BehaviorList}"
+        <sharedBehaviors:SidebarSplitPanel SidebarWidth="210">
+          <sharedBehaviors:BehaviorRailView Items="{Binding BehaviorList}"
                                             ChooseCommand="{Binding ChooseBehaviorCommand}" />
 
-          <ScrollViewer Grid.Column="1" BorderBrush="{DynamicResource RuleBrush}"
+          <ScrollViewer BorderBrush="{DynamicResource RuleBrush}"
                         BorderThickness="1,0,0,0">
             <Border Classes="card" Margin="14,12">
               <StackPanel>
@@ -58,7 +58,7 @@
               </StackPanel>
             </Border>
           </ScrollViewer>
-        </Grid>
+        </sharedBehaviors:SidebarSplitPanel>
       </TabItem>
 
       <TabItem Header="{Binding Texts.TabVariables}" IsVisible="{Binding ShowsVariablesTab}">

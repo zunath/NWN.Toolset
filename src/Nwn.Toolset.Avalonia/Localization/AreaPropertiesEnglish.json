@@ -79,5 +79,16 @@
   "PaletteUnreadable": "This palette could not be read: {0}",
   "SelectLeaf": "Select a blueprint (leaf) node first.",
   "UnnamedStrRef": "(strref {0})",
-  "UnnamedNode": "(unnamed)"
+  "UnnamedNode": "(unnamed)",
+  "DetailFacing": "Facing (deg)",
+  "DetailTemplate": "Template",
+  "TransformHeader": "Transform",
+  "TransformScale": "Scale",
+  "TransformScaleLock": "Uniform",
+  "TransformRotate": "Rotate (deg)",
+  "TransformTranslate": "Translate",
+  "TransformReset": "Reset",
+  "CommentHeader": "Comment",
+  "EditTransform": "Transform {0} instance",
+  "EditComment": "Edit {0} comment"
 }
