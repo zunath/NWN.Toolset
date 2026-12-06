@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Nwn.Toolset.Avalonia.Areas.Inspector.AreaInspectorPanel"
+             Background="{DynamicResource PanelBrush}">
+
+  <!-- The area inspector: one docked panel beside the map with Selection, Area and Tile tabs. It
+       replaces the old Properties tab, which hid the map while a builder edited what they were
+       looking at. The host supplies each tab's content; the panel owns only the tabs, the empty
+       states and one scroll position per tab. -->
+  <UserControl.Styles>
+    <Style Selector="ToggleButton.inspector-tab">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0,0,0,2" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Padding" Value="12,7,12,6" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="FontSize" Value="{DynamicResource FontSizeNormal}" />
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.inspector-tab /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.inspector-tab:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PanelRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource InkBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.inspector-tab:checked /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentInkBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.inspector-tab:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PanelRaisedBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+      <Setter Property="Foreground" Value="{DynamicResource AccentInkBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.inspector-tab:disabled /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource InkTertiaryBrush}" />
+    </Style>
+    <Style Selector="TextBlock.inspector-empty">
+      <Setter Property="Foreground" Value="{DynamicResource InkTertiaryBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="4,12,4,0" />
+      <Setter Property="LineHeight" Value="18" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel>
+    <Border DockPanel.Dock="Top" BorderBrush="{DynamicResource RuleBrush}" BorderThickness="0,0,0,1"
+            Background="{DynamicResource PanelHeaderBrush}" Padding="6,0">
+      <StackPanel Orientation="Horizontal" Spacing="2">
+        <ToggleButton x:Name="SelectionTabButton" Classes="inspector-tab" Click="OnTabClicked" />
+        <ToggleButton x:Name="AreaTabButton" Classes="inspector-tab" Click="OnTabClicked" />
+        <ToggleButton x:Name="TileTabButton" Classes="inspector-tab" Click="OnTabClicked" />
+      </StackPanel>
+    </Border>
+
+    <ScrollViewer x:Name="ContentScroll" HorizontalScrollBarVisibility="Disabled"
+                  VerticalScrollBarVisibility="Auto">
+      <Panel Margin="12,10,12,16">
+        <ContentPresenter x:Name="SelectionPresenter" />
+        <TextBlock x:Name="SelectionEmpty" Classes="inspector-empty" />
+        <ContentPresenter x:Name="AreaPresenter" />
+        <TextBlock x:Name="AreaEmpty" Classes="inspector-empty" />
+        <ContentPresenter x:Name="TilePresenter" />
+        <TextBlock x:Name="TileEmpty" Classes="inspector-empty" />
+      </Panel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

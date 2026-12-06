@@ -1,0 +1,13 @@
+{
+  "SelectionTab": "Selection",
+  "AreaTab": "Area",
+  "TileTab": "Tile",
+  "SelectionTabTooltip": "The object selected in the map or in Area Contents",
+  "AreaTabTooltip": "The area's own settings: name, environment, lighting, weather, audio and scripts",
+  "TileTabTooltip": "The selected tile's lights, animations, rotation, height and variant",
+  "NoSelection": "Nothing selected. Click an object in the map or in Area Contents to edit it here.",
+  "NoTile": "No tile selected. Select a tile in the map to set its lights, animations, rotation, height and variant.",
+  "NoArea": "No area is open.",
+  "CollapseAllCards": "Collapse all",
+  "ExpandAllCards": "Expand all"
+}
