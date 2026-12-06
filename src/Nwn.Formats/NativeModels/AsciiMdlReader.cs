@@ -260,6 +260,9 @@ internal sealed class AsciiMdlReader
                 case "tilefade" when node is MdlTrimeshNode mesh:
                     mesh.TileFade = IntToken(tokens, 1, line, "mesh tile-fade flag");
                     break;
+                case "shadow" when node is MdlTrimeshNode mesh:
+                    mesh.CastsShadow = BoolToken(tokens, 1, line, "mesh shadow flag");
+                    break;
                 case "bitmap" when node is MdlTrimeshNode mesh:
                     bitmapSeen = true;
                     mesh.Bitmap = NullAsEmpty(RequiredToken(tokens, 1, line, "mesh bitmap"));

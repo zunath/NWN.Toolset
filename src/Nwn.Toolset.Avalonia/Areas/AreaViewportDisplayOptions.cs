@@ -27,6 +27,7 @@ namespace Nwn.Toolset.Avalonia.Areas
                 _showFog = settings.ShowFog;
                 _showCeilings = settings.ShowCeilings;
                 _showMaterialMaps = settings.ShowMaterialMaps;
+                _showShadows = settings.ShowShadows;
             }
             finally
             {
@@ -59,11 +60,22 @@ namespace Nwn.Toolset.Avalonia.Areas
         [ObservableProperty]
         private bool _showMaterialMaps = true;
 
-        /// <summary>The four switches as one value.</summary>
-        public AreaViewportDisplaySettings Settings => new(
-            ShowAreaLighting, ShowFog, ShowCeilings, ShowMaterialMaps);
+        /// <summary>
+        /// Draw sun/moon shadows where the area authors them (its SunShadows/MoonShadows and
+        /// ShadowOpacity). Off by default: it costs a depth pass, and the neutral editing light is
+        /// not the area's own.
+        /// </summary>
+        [ObservableProperty]
+        private bool _showShadows;
 
-        /// <summary>Pushes the four switches onto <paramref name="viewport"/>.</summary>
+        /// <summary>The switches as one value.</summary>
+        public AreaViewportDisplaySettings Settings => new(
+            ShowAreaLighting, ShowFog, ShowCeilings, ShowMaterialMaps)
+        {
+            ShowShadows = ShowShadows
+        };
+
+        /// <summary>Pushes the switches onto <paramref name="viewport"/>.</summary>
         public void ApplyTo(AreaViewportControl viewport)
         {
             ArgumentNullException.ThrowIfNull(viewport);
@@ -71,6 +83,7 @@ namespace Nwn.Toolset.Avalonia.Areas
             viewport.ShowFog = ShowFog;
             viewport.ShowCeilings = ShowCeilings;
             viewport.ShowMaterialMaps = ShowMaterialMaps;
+            viewport.ShowShadows = ShowShadows;
         }
 
         partial void OnShowAreaLightingChanged(bool value) => Persist();
@@ -80,6 +93,8 @@ namespace Nwn.Toolset.Avalonia.Areas
         partial void OnShowCeilingsChanged(bool value) => Persist();
 
         partial void OnShowMaterialMapsChanged(bool value) => Persist();
+
+        partial void OnShowShadowsChanged(bool value) => Persist();
 
         private void Persist()
         {

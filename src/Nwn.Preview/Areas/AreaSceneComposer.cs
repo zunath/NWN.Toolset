@@ -59,7 +59,11 @@ public static class AreaSceneComposer
             DiffuseColor = diffuse is { } d ? AreaLighting.DecodeColor(d) : AreaLighting.Default.DiffuseColor,
             IsNight = isNight,
             FogColor = fog is { } f ? AreaLighting.DecodeColor(f) : Vector3.Zero,
-            FogDensity = AreaLighting.DecodeFogDensity(fogAmount ?? 0)
+            FogDensity = AreaLighting.DecodeFogDensity(fogAmount ?? 0),
+            CastsShadows = (isNight ? are.MoonShadows : are.SunShadows) ?? false,
+            ShadowOpacity = are.ShadowOpacity is { } opacity
+                ? Math.Clamp(opacity, 0, 100) / 100f
+                : AreaLighting.DefaultShadowOpacity
         };
     }
 

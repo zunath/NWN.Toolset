@@ -25,6 +25,21 @@ namespace Nwn.Preview.Areas
         /// </summary>
         public float FogDensity { get; init; }
 
+        /// <summary>
+        /// Whether the area casts shadows in its current <see cref="IsNight"/> state: the .are's
+        /// <c>SunShadows</c> by day, <c>MoonShadows</c> at night. False when the area does not say.
+        /// </summary>
+        public bool CastsShadows { get; init; }
+
+        /// <summary>
+        /// How dark a shadow is, 0 (invisible) to 1 (black), from the .are's 0-100 <c>ShadowOpacity</c>.
+        /// An area that authors no value gets the engine's usual half-strength.
+        /// </summary>
+        public float ShadowOpacity { get; init; } = DefaultShadowOpacity;
+
+        /// <summary>The shadow darkness used when an area carries no <c>ShadowOpacity</c>.</summary>
+        public const float DefaultShadowOpacity = 0.5f;
+
         /// <summary>Turns the .are's 0-15 FogAmount into a per-metre extinction coefficient.</summary>
         /// <remarks>
         /// At the top of the range this puts roughly half the light through at 25m, which is dense

@@ -557,6 +557,7 @@ namespace Nwn.Preview.Scene
         {
             target.Render = source.Render;
             target.TileFade = source.TileFade;
+            target.CastsShadow = source.CastsShadow;
             target.Bitmap = source.Bitmap;
             target.MaterialName = source.MaterialName;
             target.Lightmap = source.Lightmap;
