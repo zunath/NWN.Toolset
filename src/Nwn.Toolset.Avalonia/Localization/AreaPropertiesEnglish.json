@@ -145,5 +145,16 @@
   "DescriptionChanceRain": "Percent chance that it rains in the area.",
   "DescriptionChanceSnow": "Percent chance that it snows in the area.",
   "DescriptionChanceLightning": "Percent chance of lightning in the area.",
-  "DescriptionWindPower": "How strongly the wind blows: none, weak or strong."
+  "DescriptionWindPower": "How strongly the wind blows: none, weak or strong.",
+  "DetailFacing": "Facing (deg)",
+  "DetailTemplate": "Template",
+  "TransformHeader": "Transform",
+  "TransformScale": "Scale",
+  "TransformScaleLock": "Uniform",
+  "TransformRotate": "Rotate (deg)",
+  "TransformTranslate": "Translate",
+  "TransformReset": "Reset",
+  "CommentHeader": "Comment",
+  "EditTransform": "Transform {0} instance",
+  "EditComment": "Edit {0} comment"
 }
