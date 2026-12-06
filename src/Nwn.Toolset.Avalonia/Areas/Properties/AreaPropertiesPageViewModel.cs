@@ -27,6 +27,30 @@ public partial class AreaPropertiesPageViewModel : ObservableObject
 
     public ObservableCollection<AreaInstanceSectionViewModel> Sections { get; } = new();
 
+    /// <summary>
+    /// <see cref="AreaPropertyGroups"/> as inspector cards, in the same order, each remembering
+    /// whether it is folded for as long as the document is open.
+    /// </summary>
+    public IReadOnlyList<AreaSettingsCardViewModel> Cards { get; }
+
+    /// <summary>The card of the group with stable id <paramref name="groupId"/>, if the page has one.</summary>
+    public AreaSettingsCardViewModel? CardFor(string groupId) =>
+        Cards.FirstOrDefault(card => string.Equals(card.Id, groupId, StringComparison.Ordinal));
+
+    /// <summary>Unfolds every card.</summary>
+    public void ExpandAllCards()
+    {
+        foreach (var card in Cards)
+            card.IsExpanded = true;
+    }
+
+    /// <summary>Folds every card.</summary>
+    public void CollapseAllCards()
+    {
+        foreach (var card in Cards)
+            card.IsExpanded = false;
+    }
+
     /// <summary>Whether the top-level Area Properties card is expanded in this open document.</summary>
     [ObservableProperty]
     private bool _areaPropertiesExpanded;
@@ -58,6 +82,7 @@ public partial class AreaPropertiesPageViewModel : ObservableObject
         foreach (var group in AreaPropertyFieldGroups.Create(
                      areaContext, Texts, choices, policy, scriptSlotHost, instanceContext, audioPreview))
             AreaPropertyGroups.Add(group);
+        Cards = AreaPropertyGroups.Select(group => new AreaSettingsCardViewModel(group)).ToArray();
     }
 
     /// <summary>The section caption for one catalog entry.</summary>

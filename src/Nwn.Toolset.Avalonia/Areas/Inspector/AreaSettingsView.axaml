@@ -1,0 +1,73 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:properties="using:Nwn.Toolset.Avalonia.Areas.Properties"
+             xmlns:fields="using:Nwn.Toolset.Avalonia.Fields"
+             xmlns:fieldViews="using:Nwn.Toolset.Avalonia.Fields.Views"
+             xmlns:behaviors="using:Nwn.Toolset.Avalonia.Behaviors"
+             x:Class="Nwn.Toolset.Avalonia.Areas.Inspector.AreaSettingsView"
+             x:CompileBindings="True"
+             x:DataType="properties:AreaPropertiesPageViewModel">
+
+  <!-- The inspector's Area tab: the area's settings as cards, the same card the behavior editors
+       use, instead of the old page of nested expanders. Each card folds on its header. -->
+  <UserControl.Styles>
+    <!-- Narrower label column than a full-width editor: the inspector is about 400 px wide, and
+         stacking every label above its control would double the length of the tab. -->
+    <Style Selector="behaviors|LabeledFieldPanel">
+      <Setter Property="LabelWidth" Value="118" />
+      <Setter Property="StackBelow" Value="300" />
+    </Style>
+    <Style Selector="Button.card-header">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="4,4,0,0" />
+      <Setter Property="Padding" Value="10,8" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+    </Style>
+    <Style Selector="Button.card-header:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource PanelHeaderBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Spacing="8">
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10">
+      <Button x:Name="ExpandAllButton" Classes="link" Click="OnExpandAll" />
+      <Button x:Name="CollapseAllButton" Classes="link" Click="OnCollapseAll" />
+    </StackPanel>
+
+    <ItemsControl x:Name="CardList" ItemsSource="{Binding Cards}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="properties:AreaSettingsCardViewModel">
+          <Border Classes="card">
+            <StackPanel>
+              <Button Classes="card-header" Command="{Binding ToggleCommand}">
+                <Grid ColumnDefinitions="16,*">
+                  <TextBlock Grid.Column="0" Text="{Binding Chevron}" VerticalAlignment="Center"
+                             Foreground="{DynamicResource InkTertiaryBrush}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Title}" FontWeight="SemiBold"
+                             VerticalAlignment="Center" Foreground="{DynamicResource InkBrush}" />
+                </Grid>
+              </Button>
+              <StackPanel IsVisible="{Binding IsExpanded}" Margin="10,0,10,10" Spacing="2">
+                <ContentControl Content="{Binding Extra}" IsVisible="{Binding HasExtra}" Margin="0,0,0,6" />
+                <ItemsControl ItemsSource="{Binding Group.Fields}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="fields:FieldViewModel">
+                      <fieldViews:FieldView />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</UserControl>
