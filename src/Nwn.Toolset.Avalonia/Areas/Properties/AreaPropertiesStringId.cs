@@ -150,7 +150,6 @@ public enum AreaPropertiesStringId
     DescriptionChanceSnow,
     DescriptionChanceLightning,
     DescriptionWindPower,
-    UnnamedNode,
     DetailFacing,
     DetailTemplate,
     TransformHeader,
