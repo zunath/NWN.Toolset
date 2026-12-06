@@ -60,8 +60,11 @@
       </StackPanel>
     </Border>
 
+    <!-- No scroll gutter: with auto-hide off the bar already has its own column, and the theme's
+         gutter padding is left out of the presenter's measure but taken from its arrange, so rows
+         sized to the measured width were laid out 16 px narrower and clipped on the right. -->
     <ScrollViewer x:Name="ContentScroll" HorizontalScrollBarVisibility="Disabled"
-                  VerticalScrollBarVisibility="Auto">
+                  VerticalScrollBarVisibility="Auto" Padding="0">
       <Panel Margin="12,10,12,16">
         <ContentPresenter x:Name="SelectionPresenter" />
         <TextBlock x:Name="SelectionEmpty" Classes="inspector-empty" />

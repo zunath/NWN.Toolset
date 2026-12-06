@@ -65,10 +65,10 @@
     <TextBlock Grid.Row="7" Grid.Column="0" Text="{Binding InstanceLabels.Width}"
                IsVisible="{Binding HasTriggerGeometry}" />
     <NumericUpDown x:Name="WidthInput" Grid.Row="7" Grid.Column="1" IsVisible="{Binding HasTriggerGeometry}"
-                   Value="{Binding DetailTriggerWidth, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
+                   FormatString="0.000" Value="{Binding DetailTriggerWidth, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
     <TextBlock Grid.Row="8" Grid.Column="0" Text="{Binding InstanceLabels.Height}"
                IsVisible="{Binding HasTriggerGeometry}" />
     <NumericUpDown x:Name="HeightInput" Grid.Row="8" Grid.Column="1" IsVisible="{Binding HasTriggerGeometry}"
-                   Value="{Binding DetailTriggerHeight, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
+                   FormatString="0.000" Value="{Binding DetailTriggerHeight, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
   </Grid>
 </UserControl>

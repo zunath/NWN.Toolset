@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Interactivity;
@@ -126,6 +127,33 @@ public sealed class AreaInspectorPanelTests
                 Dispatcher.UIThread.RunJobs();
                 Assert.IsTrue(view.GetVisualDescendants().OfType<CheckBox>()
                     .Any(box => Equals(box.Content, "Show the night colours") && box.IsEffectivelyVisible));
+            });
+    }
+
+    // The theme's scroll gutter is left out of the presenter's measure but taken from its arrange:
+    // the cards were measured at the viewport's width, laid out 16 px narrower and clipped.
+    [TestMethod]
+    public Task EveryCardFitsBesideTheScrollBarAtTheDefaultWidth()
+    {
+        var documents = NativeTestDocuments.CreateArea();
+        var page = new AreaPropertiesPageViewModel(new EditorFieldContext(documents.Area.Document, documents.ExecuteArea));
+
+        return GraphTestRuntime.RunAsync(
+            () => new AreaInspectorPanel { AreaContent = new AreaSettingsView { DataContext = page }, Width = 380 },
+            window =>
+            {
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                var view = window.GetVisualDescendants().OfType<AreaSettingsView>().Single();
+                var scroll = window.GetVisualDescendants().OfType<ScrollViewer>().Single(viewer => viewer.Name == "ContentScroll");
+                Assert.IsTrue(scroll.Viewport.Height < scroll.Extent.Height, "the cards are taller than the panel, so the bar shows");
+                Assert.AreEqual(scroll.Viewport.Width - 24, view.Bounds.Width, 0.5, "the settings fill the viewport less the content margin");
+                foreach (var card in view.GetVisualDescendants().OfType<Border>().Where(border => border.Classes.Contains("card")))
+                {
+                    var right = card.TranslatePoint(new Point(card.Bounds.Width, 0), view)!.Value.X;
+                    Assert.IsTrue(right <= view.Bounds.Width + 0.5,
+                        $"a card ends at {right:0}, past the settings view's {view.Bounds.Width:0}, so its right edge is clipped");
+                }
             });
     }
 

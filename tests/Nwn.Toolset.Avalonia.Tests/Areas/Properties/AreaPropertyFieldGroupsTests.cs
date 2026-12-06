@@ -188,8 +188,10 @@ public sealed class AreaPropertyFieldGroupsTests
         music.TogglePreviewCommand.Execute(null);
         CollectionAssert.AreEqual(new[] { "play MusicDay 2" }, preview.Calls);
         Assert.AreEqual("Stop", music.ButtonText);
+        Assert.AreEqual("■", music.ButtonGlyph);
         music.SelectedOption = music.Options.Single(option => option.Id == 1);
         Assert.AreEqual("Play", music.ButtonText);
+        Assert.AreEqual("▶", music.ButtonGlyph);
         CollectionAssert.AreEqual(new[] { "play MusicDay 2", "stop" }, preview.Calls);
     }
 

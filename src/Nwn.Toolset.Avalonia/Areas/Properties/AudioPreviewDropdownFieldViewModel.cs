@@ -19,6 +19,7 @@ public partial class AudioPreviewDropdownFieldViewModel : DropdownFieldViewModel
 
     /// <summary>Whether the sound is playing from this button.</summary>
     [NotifyPropertyChangedFor(nameof(ButtonText))]
+    [NotifyPropertyChangedFor(nameof(ButtonGlyph))]
     [ObservableProperty]
     private bool _isPlaying;
 
@@ -52,6 +53,12 @@ public partial class AudioPreviewDropdownFieldViewModel : DropdownFieldViewModel
 
     /// <summary>"Play" while idle, "Stop" while playing.</summary>
     public string ButtonText => IsPlaying ? _stopText : _playText;
+
+    /// <summary>
+    /// What the button shows: a play or stop glyph, so the dropdown beside it keeps the width a
+    /// sound's name needs. <see cref="ButtonText"/> names it for the tooltip and screen readers.
+    /// </summary>
+    public string ButtonGlyph => IsPlaying ? "■" : "▶";
 
     /// <summary>Tooltip of the button.</summary>
     public string PreviewTooltip { get; }

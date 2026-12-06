@@ -12,8 +12,9 @@
        so a field cannot look different depending on which editor shows it. Derived kinds (script,
        resource picker) are listed before the text field they extend: the first match wins. -->
   <UserControl.Styles>
+    <!-- Two segments must fit the inspector's value column (about 188 px) side by side. -->
     <Style Selector="Button.segment">
-      <Setter Property="Padding" Value="12,4" />
+      <Setter Property="Padding" Value="8,4" />
       <Setter Property="MinWidth" Value="92" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="Background" Value="Transparent" />
@@ -75,14 +76,15 @@
     </DataTemplate>
 
     <!-- A read-only value is plain text, not a disabled box: a greyed input reads as "broken". The
-         number box is wide enough for a signed seven-digit value with decimals plus its spinner. -->
+         number box is wide enough for a signed seven-digit value with decimals plus its spinner, and
+         keeps its own height when a long label wraps to a second line. -->
     <DataTemplate DataType="fields:IntegerFieldViewModel">
       <behaviors:LabeledFieldPanel Margin="0,2">
         <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Top" Margin="0,7,0,0"
                    Classes="dim" TextWrapping="Wrap" />
         <Panel>
           <NumericUpDown Value="{Binding Value, Mode=TwoWay}" MinWidth="170" MaxWidth="260"
-                         HorizontalAlignment="Left" IsVisible="{Binding !IsReadOnly}"
+                         HorizontalAlignment="Left" VerticalAlignment="Top" IsVisible="{Binding !IsReadOnly}"
                          FormatString="0" Increment="1" />
           <SelectableTextBlock Text="{Binding Value}" IsVisible="{Binding IsReadOnly}"
                                Foreground="{DynamicResource InkSecondaryBrush}"
@@ -96,7 +98,7 @@
         <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Top" Margin="0,7,0,0"
                    Classes="dim" TextWrapping="Wrap" />
         <NumericUpDown Value="{Binding Value, Mode=TwoWay}" MinWidth="170" MaxWidth="260"
-                       HorizontalAlignment="Left"
+                       HorizontalAlignment="Left" VerticalAlignment="Top"
                        FormatString="0.####" Increment="0.5" IsEnabled="{Binding !IsReadOnly}" />
       </behaviors:LabeledFieldPanel>
     </DataTemplate>
@@ -121,6 +123,8 @@
     </DataTemplate>
 
     <!-- A bounded integer: slider and compact number box on one value. -->
+    <!-- The slider is the spinner here: the box only shows and takes the exact number, so it drops
+         its arrow buttons and the slider keeps a usable length in the inspector's value column. -->
     <DataTemplate DataType="fields:SliderFieldViewModel">
       <behaviors:LabeledFieldPanel Margin="0,2">
         <TextBlock Text="{Binding Label}" ToolTip.Tip="{Binding Description}" VerticalAlignment="Top" Margin="0,7,0,0"
@@ -131,7 +135,8 @@
                   VerticalAlignment="Center" MinWidth="80" />
           <NumericUpDown Grid.Column="1" Value="{Binding Value, Mode=TwoWay}"
                          Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
-                         MinWidth="110" Width="110" Margin="8,0,0,0" FormatString="0" Increment="1" />
+                         ShowButtonSpinner="False" MinWidth="56" Width="56" Margin="8,0,0,0"
+                         VerticalAlignment="Center" FormatString="0" Increment="1" />
           <TextBlock Grid.Column="2" Text="{Binding Suffix}" Classes="dim" Margin="4,0,0,0"
                      VerticalAlignment="Center" />
         </Grid>
@@ -145,15 +150,16 @@
                    Classes="dim" TextWrapping="Wrap" />
         <Grid ColumnDefinitions="*,Auto">
           <ComboBox Grid.Column="0" IsVisible="{Binding HasOptions}" HorizontalAlignment="Stretch"
-                    HorizontalContentAlignment="Left"
+                    HorizontalContentAlignment="Left" VerticalAlignment="Top"
                     ItemsSource="{Binding Options}" SelectedItem="{Binding SelectedOption, Mode=TwoWay}"
                     MaxDropDownHeight="400" />
           <NumericUpDown Grid.Column="0" IsVisible="{Binding !HasOptions}" MinWidth="110" MaxWidth="220"
                          HorizontalAlignment="Left"
                          Value="{Binding RawValue, Mode=OneWay}" FormatString="0" Increment="1"
                          IsEnabled="False" />
-          <Button Grid.Column="1" Content="{Binding ButtonText}" Margin="5,0,0,0" Padding="8,4"
-                  MinWidth="56" HorizontalContentAlignment="Center"
+          <Button Grid.Column="1" Content="{Binding ButtonGlyph}" Margin="4,0,0,0" Padding="8,4"
+                  MinWidth="32" HorizontalContentAlignment="Center" VerticalAlignment="Top"
+                  AutomationProperties.Name="{Binding ButtonText}"
                   Command="{Binding TogglePreviewCommand}"
                   IsVisible="{Binding IsPreviewAvailable}"
                   ToolTip.Tip="{Binding PreviewTooltip}" />
