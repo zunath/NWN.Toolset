@@ -23,7 +23,9 @@ public sealed class BehaviorEditorMarkupTests
         foreach (var (folder, file) in Editors)
         {
             var markup = Read(folder, file);
-            StringAssert.Contains(markup, "ColumnDefinitions=\"210,*\"", $"{file}'s behavior rail lists short names");
+            // The rail stays 210 px beside the form, and stacks above it in a pane too narrow for both.
+            StringAssert.Contains(markup, "<sharedBehaviors:SidebarSplitPanel SidebarWidth=\"210\">",
+                $"{file}'s behavior rail lists short names");
         }
     }
 
