@@ -96,6 +96,16 @@ public partial class AreaPropertiesPageViewModel : ObservableObject
     public AreaInstanceSectionViewModel? SectionFor(ModuleResourceType type) =>
         Sections.FirstOrDefault(section => section.BlueprintType == type);
 
+    /// <summary>
+    /// Writes any slider value still waiting for its pause, so a save or an undo straight after a
+    /// drag keeps what the builder set.
+    /// </summary>
+    public void CommitPendingEdits()
+    {
+        foreach (var slider in AreaPropertyGroups.SelectMany(group => group.Fields).OfType<SliderFieldViewModel>())
+            slider.CommitPending();
+    }
+
     /// <summary>Reloads every area property field after undo, redo or an external reload.</summary>
     public void RefreshAreaPropertyFields()
     {
