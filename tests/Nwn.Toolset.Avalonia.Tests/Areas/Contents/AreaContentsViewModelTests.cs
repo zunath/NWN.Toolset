@@ -115,6 +115,66 @@ public sealed class AreaContentsViewModelTests
             Assert.IsTrue(model.Rows.Contains(group.Children[0]));
         });
     }
+    [TestMethod]
+    public void FollowingAMapPickSelectsItsRowAndATilePickClearsItWithoutCallingTheHost()
+    {
+        var actions = new RecordingActions();
+        var model = CreateModel();
+        model.SetContents(Snapshot(205), actions);
+
+        model.FollowSelection(new AreaContentsIdentity(ModuleResourceType.Utc, 1));
+        Assert.AreEqual(1, model.SelectedRow!.Identities.Single().InstanceIndex);
+        Assert.IsTrue(model.Rows.Contains(model.SelectedRow), "the row's group opens so the row shows");
+        Assert.IsTrue(model.TryTakePendingRowReveal(out _));
+
+        model.FollowSelection(new AreaContentsIdentity(ModuleResourceType.Utc, 204));
+        Assert.AreEqual(204, model.SelectedRow!.Identities.Single().InstanceIndex, "past the realized tail too");
+
+        model.FollowSelection(null);
+        Assert.IsNull(model.SelectedRow, "a tile or empty pick leaves no row selected");
+
+        model.Filter = "tag-3";
+        model.FollowSelection(new AreaContentsIdentity(ModuleResourceType.Utc, 5));
+        Assert.IsNull(model.SelectedRow, "an object the filter hides is not shown");
+        Assert.AreEqual("tag-3", model.Filter, "following never clears the builder's filter");
+        Assert.IsNull(actions.Selected, "following a selection never selects back in the map");
+    }
+
+    [TestMethod]
+    public async Task AnObjectRowOpensTheHostSelectionMenuAndAGroupRowItsOwnMenu()
+    {
+        var actions = new RecordingActions();
+        var model = CreateModel();
+        model.SetContents(Snapshot(2), actions);
+        var opened = 0;
+        ContextMenu? selectionMenu = null;
+        model.CreateSelectionMenu = () =>
+        {
+            opened++;
+            return selectionMenu = new ContextMenu { Items = { new MenuItem { Header = "Drop to ground" } } };
+        };
+
+        await GraphTestRuntime.RunAsync(() => new AreaContentsView { Contents = model }, window =>
+        {
+            var group = model.Rows.Single(row => row.Kind == AreaContentsNodeKind.Group);
+            model.ToggleCommand.Execute(group);
+            Dispatcher.UIThread.RunJobs();
+            window.UpdateLayout();
+            var instance = group.Children[0];
+            var rows = window.GetVisualDescendants().OfType<Grid>().ToList();
+
+            rows.First(row => ReferenceEquals(row.DataContext, group)).RaiseEvent(new ContextRequestedEventArgs());
+            Assert.AreEqual(0, opened, "a group row keeps its own menu");
+
+            rows.First(row => ReferenceEquals(row.DataContext, instance)).RaiseEvent(new ContextRequestedEventArgs());
+            Assert.AreEqual(1, opened);
+            Assert.AreEqual(new AreaContentsIdentity(ModuleResourceType.Utc, 0), actions.Selected,
+                "the object is selected in the map before its menu opens, so the menu acts on it");
+            Assert.IsTrue(selectionMenu!.IsOpen);
+            selectionMenu.Close();
+        });
+    }
+
     private static AreaContentsViewModel CreateModel() =>
         new(new AreaContentsTexts(Enum.GetValues<AreaContentsStringId>().ToDictionary(id => id, TextFor)));
 

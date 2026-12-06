@@ -101,6 +101,14 @@ public sealed partial class AreaContentsView : UserControl
 
         _contextRow = row;
         _model.SelectedRow = row;
+        if (row.Kind == AreaContentsNodeKind.Instance && _model.CreateSelectionMenu?.Invoke() is { } selectionMenu)
+        {
+            _contextRow = null;
+            selectionMenu.Open(owner);
+            e.Handled = true;
+            return;
+        }
+
         if (owner.ContextMenu is { } menu && !menu.IsOpen)
         {
             ConfigureRowMenu(menu, row);

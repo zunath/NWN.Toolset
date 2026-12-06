@@ -41,6 +41,15 @@ public partial class AreaContentsViewModel : ObservableObject
         _texts.Get(AreaContentsStringId.DeleteRow));
 
     public bool CanDuplicate => _actions is IAreaContentsEditActions;
+
+    /// <summary>
+    /// Builds the menu an object row opens: the host's own map selection menu, so a row offers
+    /// exactly what right-clicking the object in the map does. The row is selected first, which
+    /// selects the object in the map, so the menu acts on it. Called once per open; the host may
+    /// release whatever the menu holds when it closes. Unset, object rows keep the row menu
+    /// (Open properties, Focus, Duplicate, Delete), which group rows always use.
+    /// </summary>
+    public Func<global::Avalonia.Controls.ContextMenu?>? CreateSelectionMenu { get; set; }
     public ObservableCollection<AreaContentsNodeViewModel> Rows { get; } = new();
     public IReadOnlyList<AreaContentsGroupingOption> GroupingOptions { get; }
 
@@ -110,6 +119,75 @@ public partial class AreaContentsViewModel : ObservableObject
 
         OnPropertyChanged(nameof(HasArea));
         Rebuild();
+    }
+
+    /// <summary>
+    /// Follows a selection made outside the panel, such as a pick in the map: selects the object's
+    /// row and opens its group, or clears the row selection when nothing, a tile, or an object the
+    /// filter hides is selected. Unlike <see cref="Reveal"/> it never clears the filter or the kind
+    /// chips, and it never calls back into the host.
+    /// </summary>
+    public void FollowSelection(AreaContentsIdentity? identity)
+    {
+        if (identity is not { } target)
+        {
+            SetSelectionQuietly(null);
+            return;
+        }
+
+        if (SelectedRow is { Kind: AreaContentsNodeKind.Instance } current && current.Identities.Contains(target))
+            return;
+
+        var path = new List<AreaContentsNodeViewModel>();
+        bool Find() => _roots.Any(root => TryFindPath(
+            root,
+            node => node.Kind == AreaContentsNodeKind.Instance && node.Identities.Contains(target),
+            path));
+
+        if (!Find())
+        {
+            // A large group realizes only its first members; ask for this one and look again. The
+            // rebuild reselects the old row, which must not send the map back to it.
+            _forcedVisible = target;
+            _syncingSelection = true;
+            try
+            {
+                Rebuild();
+            }
+            finally
+            {
+                _syncingSelection = false;
+            }
+
+            path.Clear();
+            if (!Find())
+            {
+                SetSelectionQuietly(null);
+                return;
+            }
+        }
+
+        foreach (var ancestor in path.Take(path.Count - 1))
+            ancestor.IsExpanded = true;
+        PublishVisibleRows();
+        SetSelectionQuietly(path[^1]);
+        _pendingRowReveal = SelectedRow;
+        RowRevealRequested?.Invoke();
+    }
+
+    private void SetSelectionQuietly(AreaContentsNodeViewModel? row)
+    {
+        if (ReferenceEquals(SelectedRow, row))
+            return;
+        _syncingSelection = true;
+        try
+        {
+            SelectedRow = row;
+        }
+        finally
+        {
+            _syncingSelection = false;
+        }
     }
 
     public void Reveal(AreaContentsIdentity identity)
