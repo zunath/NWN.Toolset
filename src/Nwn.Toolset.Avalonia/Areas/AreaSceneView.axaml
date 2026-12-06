@@ -61,28 +61,6 @@
                something is selected, or a placement prompt. There is deliberately no standing caption
                describing the area - what the area is belongs on the Properties tab, and an overlay that
                is always there is an overlay permanently covering part of the map. -->
-          <Border Grid.Row="0" Background="#D00C1017" CornerRadius="3" Padding="9,5"
-                  BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1"
-                  HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="10"
-                  IsVisible="{Binding Overlay.HasViewportHud}">
-            <StackPanel Spacing="3">
-              <TextBlock Text="{Binding Overlay.SceneStatus}" Classes="mono" FontSize="10.5"
-                         TextTrimming="CharacterEllipsis" MaxWidth="480"
-                         IsVisible="{Binding Overlay.HasSceneStatus}" />
-              <TextBlock Text="{Binding DragHintText}"
-                         Classes="mono" FontSize="10.5"
-                         Foreground="{DynamicResource InkTertiaryBrush}"
-                         IsVisible="{Binding Overlay.HasSceneSelection}" />
-              <TextBlock Text="{Binding Overlay.TileSelectionStatus}" Classes="mono" FontSize="10.5"
-                         Foreground="{DynamicResource AmberBrush}"
-                         IsVisible="{Binding Overlay.HasTileSelection}" />
-              <TextBlock Text="{Binding Overlay.PlacementStatus}" Classes="mono" FontSize="10.5"
-                         Foreground="{DynamicResource AccentBrush}"
-                         TextTrimming="CharacterEllipsis" MaxWidth="480"
-                         IsVisible="{Binding Overlay.HasPlacementStatus}" />
-            </StackPanel>
-          </Border>
-
           <!-- Drag readout. Present only while a drag is in flight, showing where the thing is now and
                how far it has come - the second half being what a static coordinate box cannot tell you. -->
           <Border Grid.Row="0" Background="#F00C1017" CornerRadius="3" Padding="10,7"
@@ -100,13 +78,41 @@
             </StackPanel>
           </Border>
 
+          <!-- The HUD and the camera pad share one bottom row stack: the HUD sits above the pad, so neither
+               can cover the other whatever the window width (side by side they overlapped below ~900 px). -->
+          <Grid VerticalAlignment="Bottom" Margin="10" RowDefinitions="Auto,Auto">
+          <Border Grid.Row="0" Background="#D00C1017" CornerRadius="3" Padding="9,5" Margin="0,0,0,6"
+                  BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1"
+                  HorizontalAlignment="Left"
+                  IsVisible="{Binding IsHudVisible}">
+            <StackPanel Spacing="3">
+              <TextBlock Text="{Binding Overlay.SceneStatus}" Classes="mono" FontSize="10.5"
+                         TextWrapping="Wrap" MaxWidth="480"
+                         IsVisible="{Binding Overlay.HasSceneStatus}" />
+              <TextBlock Text="{Binding DragHintText}"
+                         Classes="mono" FontSize="10.5"
+                         Foreground="{DynamicResource InkTertiaryBrush}" TextWrapping="Wrap" MaxWidth="480"
+                         IsVisible="{Binding Overlay.HasSceneSelection}" />
+              <TextBlock Text="{Binding EditHintText}" Classes="mono" FontSize="10.5"
+                         Foreground="{DynamicResource AmberBrush}" TextWrapping="Wrap" MaxWidth="480"
+                         IsVisible="{Binding HasEditHint}" />
+              <TextBlock Text="{Binding Overlay.TileSelectionStatus}" Classes="mono" FontSize="10.5"
+                         Foreground="{DynamicResource AmberBrush}"
+                         IsVisible="{Binding Overlay.HasTileSelection}" />
+              <TextBlock Text="{Binding Overlay.PlacementStatus}" Classes="mono" FontSize="10.5"
+                         Foreground="{DynamicResource AccentBrush}"
+                         TextWrapping="Wrap" MaxWidth="480"
+                         IsVisible="{Binding Overlay.HasPlacementStatus}" />
+            </StackPanel>
+          </Border>
+
           <!-- Camera and rotate pad. A pointing device is the fast way to fly the view, but not
                everyone has three buttons and nothing about a drag is repeatable - "nudge it one more
                step" is a button. Floated over the map rather than given its own row so it costs no
                height when a builder is not using it. -->
-          <Border Grid.Row="0" Background="#D00C1017" CornerRadius="4" Padding="6,4"
+          <Border Grid.Row="1" Background="#D00C1017" CornerRadius="4" Padding="6,4"
                   BorderBrush="{DynamicResource RuleBrush}" BorderThickness="1"
-                  HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="10">
+                  HorizontalAlignment="Center">
             <WrapPanel Orientation="Horizontal">
               <areas:AreaCameraControls x:Name="CameraPad" />
               <Border Width="1" Margin="4,2" Background="{DynamicResource RuleBrush}" />
@@ -130,6 +136,7 @@
                    left click to raise and right click to lower, as in the reference toolset. -->
             </WrapPanel>
           </Border>
+          </Grid>
 
           <Border Grid.Row="0" x:Name="GlStatusBorder" Background="#C0802020" CornerRadius="4" Padding="8,4"
                   HorizontalAlignment="Center" VerticalAlignment="Top" Margin="8" IsVisible="False">

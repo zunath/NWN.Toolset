@@ -12,12 +12,16 @@
   "ZoomIn": "Zoom in",
   "ZoomOut": "Zoom out",
   "Reorient": "Reorient camera - back to the view the area opened with",
-  "DragHint": "Drag to move · Alt+drag to turn · Ctrl snaps 0.5 m",
+  "DragHint": "Drag to move - Alt+drag to turn - Ctrl snaps 0.5 m",
   "RotateAnticlockwise": "Turn the selection anticlockwise",
   "RotateClockwise": "Turn the selection clockwise",
   "RotateRandomly": "Turn the selection to a random angle",
   "DragPosition": "x {0:0.00}   y {1:0.00}   z {2:0.00}",
   "DragFacing": "facing {0:0}°",
   "DragMoved": "moved {0:0.00} m",
-  "DragTurned": "turned {0:0}°"
+  "DragTurned": "turned {0:0}°",
+  "ScaleReadout": "Scale {0:0.00}",
+  "ScaleHint": "Ctrl+wheel scales the selection - 5% per notch",
+  "TriggerEditHint": "Drag a handle to reshape - double-click an edge to add a point - Delete or right-click a point to remove it - Ctrl snaps",
+  "TriggerDrawHint": "Click to add points - Enter, double-click or click the first point to finish - Esc cancels - Ctrl snaps"
 }

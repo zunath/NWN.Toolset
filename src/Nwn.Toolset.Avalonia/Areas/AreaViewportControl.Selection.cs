@@ -11,7 +11,7 @@ public partial class AreaViewportControl
     public IReadOnlyList<InstanceMarker> SelectedInstances
     {
         get => _selectedInstances;
-        set { _selectedInstances = value; RequestNextFrameRendering(); }
+        set { _selectedInstances = value; RequestNextFrameRendering(); CommitScaleGesture(); NotifyEditHint(); }
     }
     public IReadOnlyList<(int Column, int Row)> SelectedTileCells
     {

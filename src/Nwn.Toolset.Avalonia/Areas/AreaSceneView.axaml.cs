@@ -38,6 +38,17 @@ public sealed partial class AreaSceneView : UserControl
     public string DragFacing { get => GetValue(DragFacingProperty); private set => SetValue(DragFacingProperty, value); }
     public string DragDelta { get => GetValue(DragDeltaProperty); private set => SetValue(DragDeltaProperty, value); }
     public bool HasDragDelta { get => GetValue(HasDragDeltaProperty); private set => SetValue(HasDragDeltaProperty, value); }
+    public static readonly StyledProperty<string> EditHintTextProperty =
+        AvaloniaProperty.Register<AreaSceneView, string>(nameof(EditHintText), string.Empty);
+    public static readonly StyledProperty<bool> HasEditHintProperty =
+        AvaloniaProperty.Register<AreaSceneView, bool>(nameof(HasEditHint));
+    public static readonly StyledProperty<bool> IsHudVisibleProperty =
+        AvaloniaProperty.Register<AreaSceneView, bool>(nameof(IsHudVisible));
+    /// <summary>The extra hint for what the viewport can do right now (trigger vertices, drawing, scaling).</summary>
+    public string EditHintText { get => GetValue(EditHintTextProperty); private set => SetValue(EditHintTextProperty, value); }
+    public bool HasEditHint { get => GetValue(HasEditHintProperty); private set => SetValue(HasEditHintProperty, value); }
+    /// <summary>The HUD shows when the host has something to say or the viewport has an editing hint.</summary>
+    public bool IsHudVisible { get => GetValue(IsHudVisibleProperty); private set => SetValue(IsHudVisibleProperty, value); }
     public string DragHintText => _texts.Get(AreaEditorStringId.DragHint);
     public string RotateAnticlockwiseText => _texts.Get(AreaEditorStringId.RotateAnticlockwise);
     public string RotateClockwiseText => _texts.Get(AreaEditorStringId.RotateClockwise);
@@ -54,6 +65,9 @@ public sealed partial class AreaSceneView : UserControl
         CameraControls = this.FindControl<AreaCameraControls>(nameof(CameraPad))!;
         CameraControls.Viewport = Viewport;
         Viewport.ManipulationPreviewChanged += ShowDragReadout;
+        Viewport.ScalePreviewChanged += ShowScaleReadout;
+        Viewport.EditHintChanged += UpdateEditHint;
+        UpdateEditHint();
         Viewport.RenderStatusChanged += OnGlRenderStatusChanged;
     }
 
@@ -82,6 +96,38 @@ public sealed partial class AreaSceneView : UserControl
         var border = this.FindControl<Border>(nameof(GlStatusBorder))!;
         border.IsVisible = !string.IsNullOrEmpty(message);
         this.FindControl<TextBlock>(nameof(GlStatusText))!.Text = message;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == OverlayProperty)
+            UpdateHud();
+    }
+
+    private void UpdateEditHint()
+    {
+        EditHintText = Viewport.EditHint switch
+        {
+            AreaViewportEditHint.TriggerVertices => _texts.Get(AreaEditorStringId.TriggerEditHint),
+            AreaViewportEditHint.DrawTrigger => _texts.Get(AreaEditorStringId.TriggerDrawHint),
+            AreaViewportEditHint.ScaleSelection => _texts.Get(AreaEditorStringId.ScaleHint),
+            _ => string.Empty
+        };
+        HasEditHint = EditHintText.Length > 0;
+        UpdateHud();
+    }
+
+    private void UpdateHud() => IsHudVisible = !Overlay.IsBuildingScene && (Overlay.HasViewportHud || HasEditHint);
+
+    private void ShowScaleReadout(float? scale)
+    {
+        if (scale is not { } value) { IsDragging = false; return; }
+        DragPosition = _texts.Get(AreaEditorStringId.ScaleReadout, value);
+        DragFacing = string.Empty;
+        DragDelta = string.Empty;
+        HasDragDelta = false;
+        IsDragging = true;
     }
 
     private void ShowDragReadout(InstanceMarker? original, InstanceMarker? preview)
