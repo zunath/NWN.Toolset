@@ -20,5 +20,14 @@
   "KindGroups": "{0} · {1}",
   "GroupCount": "×{0}",
   "OpenProperties": "Open properties...",
-  "OpenFirstProperties": "Open first instance properties..."
+  "OpenFirstProperties": "Open first instance properties...",
+  "AllKinds": "All",
+  "FilterKindTooltip": "Show only {0}. Click again to add or remove it from the filter.",
+  "AllKindsTooltip": "Show every kind of object",
+  "HideKindTooltip": "Hide {0} in the map",
+  "ShowKindTooltip": "Show {0} in the map",
+  "FocusRow": "Focus camera",
+  "DuplicateRow": "Duplicate",
+  "DeleteRow": "Delete",
+  "StatusKindFilter": "{0} - {1} of {2} shown"
 }

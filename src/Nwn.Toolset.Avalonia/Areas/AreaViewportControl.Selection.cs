@@ -22,7 +22,7 @@ public partial class AreaViewportControl
 
     private void RaiseAdditiveSelection(Point position)
     {
-        if (Scene is not { } scene || TryBuildRay(position) is not { } ray)
+        if (VisibleScene(Scene) is not { } scene || TryBuildRay(position) is not { } ray)
             return;
         var hit = AreaPicking.PickClosestInstance(ray, scene, showPlaceableModels: true);
         var cell = hit == null ? ResolveTileCell(ray, scene) : null;
@@ -32,7 +32,7 @@ public partial class AreaViewportControl
 
     private void RaiseRectangleSelection(Point end, bool extend)
     {
-        if (Scene is not { } scene || _viewportWidth <= 0 || _viewportHeight <= 0)
+        if (VisibleScene(Scene) is not { } scene || _viewportWidth <= 0 || _viewportHeight <= 0)
             return;
         var box = new Rect(new Point(Math.Min(_pressStartPos.X, end.X), Math.Min(_pressStartPos.Y, end.Y)),
             new Point(Math.Max(_pressStartPos.X, end.X), Math.Max(_pressStartPos.Y, end.Y)));

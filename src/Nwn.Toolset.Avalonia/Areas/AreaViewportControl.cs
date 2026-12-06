@@ -1751,7 +1751,7 @@ void main()
         /// </summary>
         private void RaiseInstancePicked(Point screenPos)
         {
-            var scene = Volatile.Read(ref _sceneState).Scene;
+            var scene = VisibleScene(Volatile.Read(ref _sceneState).Scene);
             if (scene == null || _viewportWidth <= 0 || _viewportHeight <= 0)
             {
                 InstancePicked?.Invoke(null);
@@ -3018,7 +3018,7 @@ void main()
             // framebuffer, flicker and all.
             _depthPrecisionTarget.BeginFrame(_gl, pixelWidth, pixelHeight);
             var sceneState = Volatile.Read(ref _sceneState);
-            var scene = sceneState.Scene;
+            var scene = VisibleScene(sceneState.Scene);
             var background = BackgroundForScene(scene);
 
             var drawSucceeded = false;

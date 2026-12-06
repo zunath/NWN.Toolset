@@ -102,9 +102,44 @@ public sealed partial class AreaContentsView : UserControl
         _contextRow = row;
         _model.SelectedRow = row;
         if (owner.ContextMenu is { } menu && !menu.IsOpen)
+        {
+            ConfigureRowMenu(menu, row);
             menu.Open(owner);
+        }
         e.Handled = true;
     }
+
+    // Texts and availability are set per open rather than bound: the menu lives in a data template and
+    // is not in the visual tree, so it cannot reach the view model through a binding.
+    private void ConfigureRowMenu(ContextMenu menu, AreaContentsNodeViewModel row)
+    {
+        var texts = _model!.RowMenuTexts;
+        foreach (var item in menu.Items.OfType<MenuItem>())
+        {
+            switch (item.Tag as string)
+            {
+                case "focus":
+                    item.Header = texts.Focus;
+                    item.IsVisible = row.Kind == AreaContentsNodeKind.Instance;
+                    break;
+                case "duplicate":
+                    item.Header = texts.Duplicate;
+                    item.IsVisible = _model.CanDuplicate && row.IsDeletable;
+                    break;
+                case "delete":
+                    item.Header = texts.Delete;
+                    item.IsVisible = row.IsDeletable;
+                    item.InputGesture = new KeyGesture(Key.Delete);
+                    break;
+            }
+        }
+    }
+
+    private void OnFocusClick(object? sender, RoutedEventArgs e) => _model?.FocusSelectedCommand.Execute(null);
+
+    private void OnDuplicateClick(object? sender, RoutedEventArgs e) => _model?.DuplicateSelectedCommand.Execute(null);
+
+    private void OnDeleteClick(object? sender, RoutedEventArgs e) => _model?.DeleteSelectedCommand.Execute(null);
 
     private void OnOpenPropertiesClick(object? sender, RoutedEventArgs e)
     {
