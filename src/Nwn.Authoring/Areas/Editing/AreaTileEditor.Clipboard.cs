@@ -92,6 +92,16 @@ public sealed partial class AreaTileEditor
             return AreaTileEditOutcome.MissingTileset;
         if (state is not { } current || current.TileId < 0 || current.TileId >= tileset.Tiles.Count)
             return AreaTileEditOutcome.Rejected;
+        var variants = BuildVariants(tileset, current);
+        if (variants.Candidates.Count < 2)
+            return AreaTileEditOutcome.NoChange;
+        var next = variants.Candidates[(variants.CurrentIndex + 1) % variants.Candidates.Count];
+        return FinishClipboardEdit(_documents.ExecuteArea("Cycle tile variant", () =>
+            AreaTiles.SetTile(are, column, row, next.TileId, next.Orientation)));
+    }
+
+    private static AreaTileVariantSet BuildVariants(TilesetDefinition tileset, PlacedTileState current)
+    {
         var original = tileset.Tiles[current.TileId];
         var variants = new List<TileCandidate>();
         for (var id = 0; id < tileset.Tiles.Count; id++)
@@ -103,12 +113,7 @@ public sealed partial class AreaTileEditor
             variants.Add(new TileCandidate(id, orientation));
             break;
         }
-        if (variants.Count < 2)
-            return AreaTileEditOutcome.NoChange;
-        var currentIndex = variants.FindIndex(candidate => candidate.TileId == current.TileId);
-        var next = variants[(currentIndex + 1) % variants.Count];
-        return FinishClipboardEdit(_documents.ExecuteArea("Cycle tile variant", () =>
-            AreaTiles.SetTile(are, column, row, next.TileId, next.Orientation)));
+        return new AreaTileVariantSet(variants, variants.FindIndex(candidate => candidate.TileId == current.TileId));
     }
 
     private static bool SameTopology(TileDefinition a, int aOrientation, TileDefinition b, int bOrientation) =>
@@ -120,6 +125,16 @@ public sealed partial class AreaTileEditor
         Enum.GetValues<TileEdge>().All(edge =>
             string.Equals(TileAdjacency.WorldEdgeCrosser(a, aOrientation, edge),
                 TileAdjacency.WorldEdgeCrosser(b, bOrientation, edge), StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Drops the selection and refreshes after the grid was resized (cell addresses no longer mean the same tiles).</summary>
+    internal void NotifyAreaResized()
+    {
+        _selectedCells = Array.Empty<(int, int)>();
+        _selectedCell = null;
+        InvalidateValidity();
+        SceneRefreshRequested?.Invoke();
+        StateChanged?.Invoke();
+    }
 
     private AreaTileEditOutcome FinishClipboardEdit(bool changed)
     {
