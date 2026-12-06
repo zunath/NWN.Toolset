@@ -1,3 +1,4 @@
+using System.Numerics;
 using Nwn.Authoring.Areas.Placement;
 using Nwn.Authoring.Documents.Native;
 using Nwn.Authoring.Documents.NimGff;
@@ -167,6 +168,17 @@ public sealed class AreaInstanceEditor
             InstanceFieldMap.SetPosition(type, instance, x, y, z);
             InstanceFieldMap.SetOrientation(type, instance, xOrientation, yOrientation);
         });
+
+    /// <summary>
+    /// Reshapes a trigger as one undoable edit. See <see cref="InstanceFieldMap.SetTriggerGeometry"/>:
+    /// points that did not move keep their stored fields. Returns false for a bad index.
+    /// </summary>
+    public bool SetTriggerGeometry(int index, IReadOnlyList<Vector3> localPoints, string? description = null)
+    {
+        ArgumentNullException.ThrowIfNull(localPoints);
+        return EditInstance(ModuleResourceType.Utt, index, description ?? "Reshape trigger", instance =>
+            InstanceFieldMap.SetTriggerGeometry(instance, localPoints));
+    }
 
     public JsonGffStruct? CopyInstance(ModuleResourceType type, int index)
     {

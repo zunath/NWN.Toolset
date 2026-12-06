@@ -445,6 +445,76 @@ namespace Nwn.Authoring.Areas.Placement
             }
         }
 
+        /// <summary>
+        /// A trigger's polygon as offsets from its position (PointX, PointY, PointZ), or an empty list
+        /// when it has none or a malformed one.
+        /// </summary>
+        public static IReadOnlyList<Vector3> GetTriggerGeometry(JsonGffStruct instance)
+        {
+            ArgumentNullException.ThrowIfNull(instance);
+            var geometry = instance.GetOrNull("Geometry");
+            if (geometry?.Type != GffFieldType.List || geometry.Elements == null)
+                return Array.Empty<Vector3>();
+
+            var result = new List<Vector3>(geometry.Elements.Count);
+            foreach (var point in geometry.Elements)
+            {
+                if (!point.TryGet("PointX", out var x) || !point.TryGet("PointY", out var y) ||
+                    x.Type != GffFieldType.Float || y.Type != GffFieldType.Float)
+                    return Array.Empty<Vector3>();
+
+                var z = point.TryGet("PointZ", out var zField) && zField.Type == GffFieldType.Float
+                    ? zField.GetSingle()
+                    : 0f;
+                result.Add(new Vector3(x.GetSingle(), y.GetSingle(), z));
+            }
+
+            return result;
+        }
+
+        /// <summary>
+        /// Replaces a trigger's polygon with <paramref name="localPoints"/> (offsets from its position).
+        /// A point whose X and Y match one the trigger already had keeps that point's own fields, Z
+        /// included, so reshaping one vertex never rewrites the others - the area view reports heights
+        /// draped onto the ground, which are not what the file stores. Only new or moved points take
+        /// their Z from the argument.
+        /// </summary>
+        /// <exception cref="ArgumentException">Fewer than three points, or a non-finite coordinate.</exception>
+        public static void SetTriggerGeometry(JsonGffStruct instance, IReadOnlyList<Vector3> localPoints)
+        {
+            ArgumentNullException.ThrowIfNull(instance);
+            ArgumentNullException.ThrowIfNull(localPoints);
+            if (localPoints.Count < 3)
+                throw new ArgumentException("A trigger polygon needs at least three points.", nameof(localPoints));
+            if (localPoints.Any(point => !float.IsFinite(point.X) || !float.IsFinite(point.Y) || !float.IsFinite(point.Z)))
+                throw new ArgumentException("Trigger points must be finite.", nameof(localPoints));
+
+            const float matchTolerance = 1e-4f;
+            var unused = TriggerPoints(instance).ToList();
+            var geometry = JsonGffField.CreateList();
+            foreach (var local in localPoints)
+            {
+                var match = unused.FindIndex(existing =>
+                    MathF.Abs(existing.X - local.X) < matchTolerance && MathF.Abs(existing.Y - local.Y) < matchTolerance);
+                var point = JsonGffField.CreateStruct(3).Struct!;
+                if (match >= 0)
+                {
+                    CopyStructFields(unused[match].Struct, point);
+                    unused.RemoveAt(match);
+                }
+                else
+                {
+                    point.SetSingle("PointX", local.X);
+                    point.SetSingle("PointY", local.Y);
+                    point.SetSingle("PointZ", local.Z);
+                }
+
+                geometry.InsertElement(geometry.Elements!.Count, point);
+            }
+
+            ReplaceTriggerGeometry(instance, geometry);
+        }
+
         private static int TriggerGeometryElementCount(JsonGffStruct instance)
         {
             var geometry = instance.GetOrNull("Geometry");

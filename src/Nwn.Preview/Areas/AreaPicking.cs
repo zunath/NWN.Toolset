@@ -218,10 +218,23 @@ namespace Nwn.Preview.Areas
             return closest;
         }
 
+        /// <summary>
+        /// Whether the area view draws this instance's model with back-face culling, so picking has to
+        /// ignore back faces too. Placeables and every other ordinary model are culled; creatures are
+        /// assembled from separately authored parts with inconsistent winding and draw two-sided, and
+        /// door-transition and invisible-placeable editor geometry is drawn two-sided as well.
+        /// </summary>
+        public static bool CullsBackFaces(InstanceMarker instance) =>
+            instance.Kind != InstanceMarkerKind.Creature &&
+            !instance.IsDoorTransition &&
+            instance.Model is { IsInvisiblePlaceableGeometry: false };
+
         private static float? PickModelInstance(PickRay ray, InstanceMarker instance)
         {
             if (instance.Model == null)
                 return null;
+
+            var cullBackFaces = CullsBackFaces(instance);
 
             var instanceTransform = ComputeInstanceTransform(instance);
             float? closest = null;
@@ -235,7 +248,7 @@ namespace Nwn.Preview.Areas
                 if (RayAabbIntersect(ray, worldMin, worldMax) == null)
                     continue; // Cheap reject before paying for per-triangle tests.
 
-                var hit = RayIntersectsMeshTriangles(ray, mesh, meshTransform);
+                var hit = RayIntersectsMeshTriangles(ray, mesh, meshTransform, cullBackFaces);
                 if (hit is { } t && (closest == null || t < closest))
                     closest = t;
             }
@@ -331,7 +344,8 @@ namespace Nwn.Preview.Areas
 
         private static float Component(Vector3 v, int axis) => axis switch { 0 => v.X, 1 => v.Y, _ => v.Z };
 
-        private static float? RayIntersectsMeshTriangles(PickRay ray, RenderMesh mesh, Matrix4x4 meshTransform)
+        private static float? RayIntersectsMeshTriangles(
+            PickRay ray, RenderMesh mesh, Matrix4x4 meshTransform, bool cullBackFaces)
         {
             float? closest = null;
             var indices = mesh.Indices;
@@ -342,7 +356,7 @@ namespace Nwn.Preview.Areas
                 var v1 = TransformedVertex(mesh, indices[i + 1], meshTransform);
                 var v2 = TransformedVertex(mesh, indices[i + 2], meshTransform);
 
-                var hit = RayTriangleIntersect(ray, v0, v1, v2);
+                var hit = RayTriangleIntersect(ray, v0, v1, v2, cullBackFaces);
                 if (hit is { } t && (closest == null || t < closest))
                     closest = t;
             }
@@ -363,7 +377,8 @@ namespace Nwn.Preview.Areas
         /// pick must hit a triangle regardless of which way it faces. Returns the hit distance along
         /// the ray, or null for a miss (parallel, outside the triangle, or behind the ray origin).
         /// </summary>
-        private static float? RayTriangleIntersect(PickRay ray, Vector3 v0, Vector3 v1, Vector3 v2)
+        private static float? RayTriangleIntersect(
+            PickRay ray, Vector3 v0, Vector3 v1, Vector3 v2, bool cullBackFaces = false)
         {
             var edge1 = v1 - v0;
             var edge2 = v2 - v0;
@@ -372,6 +387,11 @@ namespace Nwn.Preview.Areas
 
             if (MathF.Abs(det) < RayEpsilon)
                 return null; // Ray is parallel to the triangle's plane.
+
+            // det is positive when the ray travels against the triangle normal (v1-v0)x(v2-v0), i.e. when
+            // it meets the counter-clockwise front face. A culled draw never shows the other side.
+            if (cullBackFaces && det < 0f)
+                return null;
 
             var invDet = 1f / det;
             var tVec = ray.Origin - v0;
