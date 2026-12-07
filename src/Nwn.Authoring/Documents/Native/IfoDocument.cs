@@ -33,6 +33,13 @@ namespace Nwn.Authoring.Documents.Native
         public float EntryDirectionX => Root.GetSingleOrNull("Mod_Entry_Dir_X") ?? 1f;
         public float EntryDirectionY => Root.GetSingleOrNull("Mod_Entry_Dir_Y") ?? 0f;
 
+        public void SetEntryPosition(float x, float y, float z)
+        {
+            Root.SetSingle("Mod_Entry_X", x);
+            Root.SetSingle("Mod_Entry_Y", y);
+            Root.SetSingle("Mod_Entry_Z", z);
+        }
+
         public void SetEntryDirection(float x, float y)
         {
             var heading = Areas.Placement.InstanceFieldMap.NormalizeHeading(x, y);

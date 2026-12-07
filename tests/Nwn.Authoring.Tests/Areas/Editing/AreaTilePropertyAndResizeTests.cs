@@ -236,6 +236,71 @@ public sealed class AreaTilePropertyAndResizeTests
         Assert.AreEqual(3f, left[0].Get("Geometry").Elements![0].Get("PointX").GetSingle());
     }
 
+    [TestMethod]
+    public void ResizeMovesTheModuleEntryWithTheMapInTheSameUndoStep()
+    {
+        using var documents = CreateSession(3, 3);
+        using var module = ModuleStartingIn("area", 25f, 25f);
+        var entry = new ModuleEntryEditor(module);
+        var notified = 0;
+        entry.Changed += () => notified++;
+        var resize = new AreaResizeEditor(documents, _ => Tileset, moduleEntry: entry);
+
+        Assert.AreEqual(AreaTileEditOutcome.Changed, resize.Apply(2, 2, AreaResizeAnchor.NorthEast));
+
+        Assert.AreEqual((15f, 15f, 1.5f), (entry.Document.EntryX, entry.Document.EntryY, entry.Document.EntryZ));
+        Assert.AreEqual(1, notified);
+        Assert.IsTrue(documents.UndoLatest(), "the resize and the start move are one step");
+        Assert.AreEqual((25f, 25f), (entry.Document.EntryX, entry.Document.EntryY));
+        Assert.AreEqual(3, new AreDocument(documents.Area.Document).Width);
+        Assert.IsTrue(documents.RedoLatest());
+        Assert.AreEqual((15f, 15f), (entry.Document.EntryX, entry.Document.EntryY));
+    }
+
+    [TestMethod]
+    public void AnEntryTheShrinkCutsAwayLandsOnTheNearestEdgeTile()
+    {
+        using var documents = CreateSession(3, 3);
+        using var module = ModuleStartingIn("AREA", 3f, 25f);
+        var entry = new ModuleEntryEditor(module);
+        var resize = new AreaResizeEditor(documents, _ => Tileset, moduleEntry: entry);
+
+        // The east edge stays: the west column, where the start stood, is removed.
+        Assert.AreEqual(AreaTileEditOutcome.Changed, resize.Apply(2, 3, AreaResizeAnchor.East));
+
+        Assert.AreEqual((5f, 25f), (entry.Document.EntryX, entry.Document.EntryY));
+        Assert.IsTrue(entry.IsEntryDirty, "the entry was pulled onto the new west column");
+        Assert.IsTrue(documents.UndoLatest());
+        Assert.IsFalse(entry.IsEntryDirty);
+    }
+
+    [TestMethod]
+    public void AnEntryInAnotherAreaOrNotMovedIsLeftAlone()
+    {
+        using var documents = CreateSession(3, 3);
+        using var module = ModuleStartingIn("elsewhere", 25f, 25f);
+        var entry = new ModuleEntryEditor(module);
+        var resize = new AreaResizeEditor(documents, _ => Tileset, moduleEntry: entry);
+        Assert.AreEqual(AreaTileEditOutcome.Changed, resize.Apply(2, 2, AreaResizeAnchor.NorthEast));
+        Assert.IsFalse(entry.IsDirty);
+
+        using var pinned = CreateSession(3, 3);
+        using var here = ModuleStartingIn("area", 5f, 5f);
+        var unmoved = new ModuleEntryEditor(here);
+        Assert.AreEqual(AreaTileEditOutcome.Changed,
+            new AreaResizeEditor(pinned, _ => Tileset, moduleEntry: unmoved).Apply(2, 2, AreaResizeAnchor.SouthWest));
+        Assert.IsFalse(unmoved.IsDirty, "a south-west pin moves nothing that stays inside");
+    }
+
+    private static DocumentSession ModuleStartingIn(string area, float x, float y)
+    {
+        var document = new JsonGffDocument("IFO ", JsonGffField.CreateStruct(0).Struct!);
+        var ifo = new IfoDocument(document);
+        ifo.EntryArea = area;
+        ifo.SetEntryPosition(x, y, 1.5f);
+        return new DocumentSession("module.ifo", document);
+    }
+
     private static float CreatureX(AreaDocumentEditSession documents) =>
         documents.Instances.Document.Root.Get("Creature List").Elements![0].Get("XPosition").GetSingle();
 

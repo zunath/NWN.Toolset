@@ -2,6 +2,7 @@ using Nwn.Authoring.Areas.Placement;
 using Nwn.Authoring.Areas.Tiles;
 using Nwn.Authoring.Documents.Native;
 using Nwn.Authoring.Documents.NimGff;
+using Nwn.Authoring.Editing;
 using Nwn.Authoring.Resources;
 using Nwn.Formats.Tilesets;
 
@@ -16,9 +17,11 @@ namespace Nwn.Authoring.Areas.Editing;
 /// The host should call <see cref="Preview"/> first and warn when
 /// <see cref="AreaResizePreview.RemovesInstances"/>. Trigger and encounter <c>Geometry</c> points
 /// are relative to the instance position and stay untouched; encounter <c>SpawnPointList</c>
-/// points are absolute and shift with the area. Module entry positions in module.ifo are not
-/// touched. Instances the user is inspecting may be removed, so the host should refresh or clear
-/// its instance selection after <see cref="AreaResized"/>.
+/// points are absolute and shift with the area. When the host passes the module entry editor and
+/// the module starts in this area, the start location moves with the map in the same undo step,
+/// and is pulled onto the nearest edge tile if the shrink cut its spot away. Instances the user is
+/// inspecting may be removed, so the host should refresh or clear its instance selection after
+/// <see cref="AreaResized"/>.
 /// </remarks>
 public sealed class AreaResizeEditor
 {
@@ -49,6 +52,7 @@ public sealed class AreaResizeEditor
     private readonly AreaDocumentEditSession _documents;
     private readonly Func<string, TilesetDefinition?> _resolveTileset;
     private readonly AreaTileEditor? _tileEditor;
+    private readonly ModuleEntryEditor? _moduleEntry;
 
     /// <summary>Raised after a resize was applied.</summary>
     public event Action? AreaResized;
@@ -56,14 +60,17 @@ public sealed class AreaResizeEditor
     /// <param name="documents">The area's edit session.</param>
     /// <param name="resolveTileset">Resolves a tileset by resref; used to pick the fill tile for new cells.</param>
     /// <param name="tileEditor">Optional: told to clear its selection and refresh the scene after a resize.</param>
+    /// <param name="moduleEntry">Optional: the module's entry point, moved with the map when it is in this area.</param>
     public AreaResizeEditor(
         AreaDocumentEditSession documents,
         Func<string, TilesetDefinition?> resolveTileset,
-        AreaTileEditor? tileEditor = null)
+        AreaTileEditor? tileEditor = null,
+        ModuleEntryEditor? moduleEntry = null)
     {
         _documents = documents ?? throw new ArgumentNullException(nameof(documents));
         _resolveTileset = resolveTileset ?? throw new ArgumentNullException(nameof(resolveTileset));
         _tileEditor = tileEditor;
+        _moduleEntry = moduleEntry;
     }
 
     /// <summary>The tile offsets (columns east, rows north) existing content moves by.</summary>
@@ -161,17 +168,61 @@ public sealed class AreaResizeEditor
         var oldWidth = AreaTiles.Width(are);
         var oldHeight = AreaTiles.Height(are);
         var oldTiles = are.Tiles.ToArray();
+        var entry = ShiftedEntry(are, preview);
+        DocumentSession[] related = entry == null
+            ? [_documents.Instances, _documents.Comments]
+            : [_documents.Instances, _documents.Comments, _moduleEntry!.Session];
         var changed = _documents.ExecuteAreaRelated("Resize area", () =>
         {
             RewriteTiles(are, oldTiles, oldWidth, oldHeight, preview, fillTile);
             ShiftInstances(preview);
-        }, _documents.Instances, _documents.Comments);
+            if (entry is { } moved)
+                _moduleEntry!.Document.SetEntryPosition(moved.X, moved.Y, _moduleEntry.Document.EntryZ);
+        }, related);
         if (!changed)
             return AreaTileEditOutcome.NoChange;
 
+        if (entry != null)
+            _moduleEntry!.NotifyChanged();
         _tileEditor?.NotifyAreaResized();
         AreaResized?.Invoke();
         return AreaTileEditOutcome.Changed;
+    }
+
+    /// <summary>
+    /// Where the module entry goes when the module starts in this area: shifted with the map, and
+    /// pulled onto the nearest edge tile when that spot is no longer inside. Null when it stays.
+    /// </summary>
+    private (float X, float Y)? ShiftedEntry(AreDocument are, AreaResizePreview preview)
+    {
+        if (_moduleEntry?.Document is not { } module || !IsThisArea(module.EntryArea, are))
+            return null;
+
+        var x = Inside(module.EntryX + preview.ShiftX, preview.NewWidth);
+        var y = Inside(module.EntryY + preview.ShiftY, preview.NewHeight);
+        return x == module.EntryX && y == module.EntryY ? null : (x, y);
+
+        static float Inside(float value, int tiles) =>
+            value < 0f ? TileSize / 2f
+            : value >= tiles * TileSize ? tiles * TileSize - TileSize / 2f
+            : value;
+    }
+
+    private bool IsThisArea(string? entryArea, AreDocument are)
+    {
+        if (string.IsNullOrWhiteSpace(entryArea))
+            return false;
+
+        // The ARE's own ResRef, else the file name (bank.are or bank.are.json is area "bank").
+        var resRef = are.Fields.GetStringOrNull("ResRef");
+        if (string.IsNullOrWhiteSpace(resRef))
+        {
+            var name = Path.GetFileName(_documents.Area.FilePath);
+            var dot = name.IndexOf('.');
+            resRef = dot < 0 ? name : name[..dot];
+        }
+
+        return string.Equals(entryArea, resRef, StringComparison.OrdinalIgnoreCase);
     }
 
     private static void RewriteTiles(
