@@ -209,6 +209,12 @@ public partial class AreaInstanceDetailState : ObservableObject, IAreaInstanceDe
         LoadExtendedValues(instance);
     }
 
+    // The boxes hold decimals, which cannot carry every stored float: a heading saved as Bearing 4.5e-38
+    // reaches a box as 0 and comes straight back as 0. That is the box showing the value, not an edit, even
+    // in a box that is hidden.
+    private static bool IsBoxRoundTrip(double stored, double fromBox) =>
+        Math.Abs(stored) < (double)decimal.MaxValue && (double)(decimal)stored == fromBox;
+
     // displayDecimals: when set, an edit that only differs below that many decimals is dropped. The boxes
     // show rounded values and re-commit their text when focus leaves, which must not write the file.
     private void SetTransformValue(ref double field, double value, Func<bool> apply,
@@ -219,6 +225,7 @@ public partial class AreaInstanceDetailState : ObservableObject, IAreaInstanceDe
 
         if (!_loading && IsFiniteSingle(value) && IsFiniteSingle(field) &&
             ((float)field == (float)value ||
+             IsBoxRoundTrip(field, value) ||
              (displayDecimals is { } decimals &&
               Math.Round(field, decimals) == Math.Round(value, decimals))))
         {

@@ -106,6 +106,58 @@ public sealed class AreaInstanceSelectionViewTests
     }
 
     [TestMethod]
+    public async Task SelectingAPlacementTheBoxesCannotShowExactlyEditsNothing()
+    {
+        // Real module data: a building saved with Bearing 4.5e-38 and full float positions. The boxes
+        // show 0.0 and three decimals; showing them must not write those rounded values back.
+        var documents = NativeTestDocuments.CreateArea();
+        var building = NativeTestDocuments.Struct(
+            ("Tag", NativeTestDocuments.Text(GffFieldType.CExoString, "vault")),
+            ("TemplateResRef", NativeTestDocuments.Text(GffFieldType.ResRef, "vault_tpl")),
+            ("X", NativeTestDocuments.Float(73.87593078613281f)),
+            ("Y", NativeTestDocuments.Float(95.9156494140625f)),
+            ("Z", NativeTestDocuments.Float(5.010000228881836f)),
+            ("Bearing", NativeTestDocuments.Float(4.500043568347315e-38f)));
+        var section = Seed(documents, "Placeable List", ModuleResourceType.Utp, "Placeables", building);
+        var historyChanges = 0;
+        documents.HistoryChanged += () => historyChanges++;
+
+        // The editor's way round: one selection view, handed the section once a row is picked.
+        // Values are read inside the UI run and asserted after it, so a failure reports instead of
+        // stalling the headless dispatcher.
+        float? bearing = null, x = null;
+        string? facingText = null;
+        await GraphTestRuntime.RunAsync(() => Host(section, bindLater: true), window =>
+        {
+            try
+            {
+                var view = Show(window);
+                section.SelectedRow = section.Rows.Single();
+                view.DataContext = section;
+                Dispatcher.UIThread.RunJobs();
+                window.UpdateLayout();
+                Dispatcher.UIThread.RunJobs();
+
+                var saved = documents.Instances.Document.Root.Get("Placeable List").Elements![0];
+                bearing = saved.GetSingleOrNull("Bearing");
+                x = saved.GetSingleOrNull("X");
+                facingText = Form(view).FindControl<NumericUpDown>("FacingDegreesInput")?
+                    .FindDescendantOfType<TextBox>()?.Text;
+            }
+            finally
+            {
+                section.Dispose();
+                documents.Dispose();
+            }
+        });
+
+        Assert.AreEqual(0, historyChanges, "Selecting a placement recorded an edit.");
+        Assert.AreEqual(4.500043568347315e-38f, bearing);
+        Assert.AreEqual(73.87593078613281f, x);
+        Assert.AreEqual("0.0", facingText);
+    }
+
+    [TestMethod]
     public Task EveryTypedEditorSizesToItsContentAndStacksInsideA360PixelScrollViewer()
     {
         var documents = NativeTestDocuments.CreateArea();
@@ -230,14 +282,14 @@ public sealed class AreaInstanceSelectionViewTests
             });
     }
 
-    private static Control Host(AreaInstanceSectionViewModel section) => new Border
+    private static Control Host(AreaInstanceSectionViewModel section, bool bindLater = false) => new Border
     {
         Width = InspectorWidth,
         HorizontalAlignment = global::Avalonia.Layout.HorizontalAlignment.Left,
         Child = new ScrollViewer
         {
             HorizontalScrollBarVisibility = global::Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled,
-            Content = new AreaInstanceSelectionView { DataContext = section },
+            Content = new AreaInstanceSelectionView { DataContext = bindLater ? null : section },
         },
     };
 
