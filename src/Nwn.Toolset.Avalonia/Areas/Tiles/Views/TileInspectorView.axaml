@@ -1,0 +1,93 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tiles="using:Nwn.Toolset.Avalonia.Areas.Tiles"
+             x:Class="Nwn.Toolset.Avalonia.Areas.Tiles.Views.TileInspectorView"
+             x:CompileBindings="True"
+             x:DataType="tiles:TileInspectorViewModel">
+
+  <!-- The Tile tab of the area inspector: labels left, controls right, no fixed heights. -->
+  <UserControl.Styles>
+    <Style Selector="TextBlock.caption">
+      <Setter Property="Foreground" Value="{DynamicResource InkSecondaryBrush}" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.heading">
+      <Setter Property="Foreground" Value="{DynamicResource InkTertiaryBrush}" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <StackPanel Margin="8" Spacing="6">
+    <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{DynamicResource InkBrush}"
+               TextWrapping="Wrap" />
+    <TextBlock Text="{Binding PositionText}" Classes="caption" TextWrapping="Wrap"
+               IsVisible="{Binding PositionText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Text="{Binding ModelText}" Classes="caption" FontFamily="{DynamicResource MonoFont}"
+               TextWrapping="Wrap"
+               IsVisible="{Binding ModelText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock Text="{Binding MixedValuesCaption}" Classes="caption" TextWrapping="Wrap"
+               Foreground="{DynamicResource AmberBrush}" IsVisible="{Binding HasMixedValues}" />
+
+    <StackPanel Spacing="6" IsVisible="{Binding HasSelection}">
+      <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="10" RowSpacing="6">
+        <TextBlock Grid.Row="0" Text="{Binding RotationCaption}" Classes="caption" />
+        <ListBox Grid.Row="0" Grid.Column="1" Classes="segmented" ItemsSource="{Binding RotationOptions}"
+                 SelectedIndex="{Binding SelectedRotation, Mode=TwoWay}" HorizontalAlignment="Stretch">
+          <ListBox.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ListBox.ItemsPanel>
+        </ListBox>
+
+        <TextBlock Grid.Row="1" Text="{Binding HeightCaption}" Classes="caption" />
+        <NumericUpDown Grid.Row="1" Grid.Column="1" Value="{Binding HeightValue, Mode=TwoWay}"
+                       Minimum="0" Increment="1" FormatString="0" HorizontalAlignment="Stretch" />
+
+        <TextBlock Grid.Row="2" Text="{Binding VariantCaption}" Classes="caption" />
+        <Grid Grid.Row="2" Grid.Column="1" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="6">
+          <Button Grid.Column="0" Content="&lt;" Command="{Binding PreviousVariantCommand}"
+                  IsEnabled="{Binding CanStepVariant}" ToolTip.Tip="{Binding PreviousVariantTip}" />
+          <TextBlock Grid.Column="1" Text="{Binding VariantText}" Classes="caption"
+                     HorizontalAlignment="Center" />
+          <Button Grid.Column="2" Content="&gt;" Command="{Binding NextVariantCommand}"
+                  IsEnabled="{Binding CanStepVariant}" ToolTip.Tip="{Binding NextVariantTip}" />
+        </Grid>
+      </Grid>
+
+      <TextBlock Text="{Binding LightingCaption}" Classes="heading" />
+      <ItemsControl ItemsSource="{Binding LightSlots}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="tiles:TileLightSlotViewModel">
+            <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10" Margin="0,0,0,6">
+              <TextBlock Text="{Binding Label}" Classes="caption" />
+              <ComboBox Grid.Column="1" ItemsSource="{Binding Options}" SelectedItem="{Binding Selected, Mode=TwoWay}"
+                        HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                  <DataTemplate DataType="tiles:TileLightOption">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <Border Width="12" Height="12" CornerRadius="2" Background="{Binding Swatch}"
+                              BorderBrush="{DynamicResource RuleStrongBrush}" BorderThickness="1"
+                              VerticalAlignment="Center" />
+                      <TextBlock Text="{Binding Display}" VerticalAlignment="Center" />
+                    </StackPanel>
+                  </DataTemplate>
+                </ComboBox.ItemTemplate>
+              </ComboBox>
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+
+      <TextBlock Text="{Binding AnimationCaption}" Classes="heading" />
+      <ItemsControl ItemsSource="{Binding AnimationLoops}">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="tiles:TileAnimationLoopViewModel">
+            <CheckBox Content="{Binding Label}" IsChecked="{Binding IsOn, Mode=TwoWay}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

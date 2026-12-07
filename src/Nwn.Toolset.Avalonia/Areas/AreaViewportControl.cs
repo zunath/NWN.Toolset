@@ -344,6 +344,7 @@ vec4 ResolveTintMapColor()
     return paletteColor;
 }
 
+" + AreaShadowShaders.ReceiverDeclarations + @"
 void main()
 {
     vec4 texColor = hasTintMap
@@ -377,7 +378,8 @@ void main()
 
     // Two-sided lighting (abs, not max) - NWN tile/prop meshes have inconsistent winding.
     float diff = abs(dot(norm, lightDir));
-    vec3 result = (ambientColor + diff * lightColor) * texColor.rgb;
+    float directLight = 1.0 - shadowStrength * (1.0 - ShadowVisibility(normalize(Normal)));
+    vec3 result = (ambientColor + diff * directLight * lightColor) * texColor.rgb;
     if (hasTexture && hasEnvironmentMap)
     {
         // Aurora renders this as two passes: an unlit environment map first, then the normally
@@ -403,7 +405,7 @@ void main()
         vec3 viewDir = normalize(cameraPos - WorldPos);
         vec3 halfDir = normalize(lightDir + viewDir);
         float spec = pow(abs(dot(norm, halfDir)), shininess);
-        result += spec * texture(specularTexture, TexCoord).rgb * lightColor;
+        result += spec * directLight * texture(specularTexture, TexCoord).rgb * lightColor;
     }
 
     if (fogDensity > 0.0)
@@ -667,7 +669,7 @@ void main()
         private Vector3 _framedTarget;
         private float? _framedDistance;
 
-        private enum DragMode { None, Orbit, Pan, PanVertical, Move, Rotate, Select }
+        private enum DragMode { None, Orbit, Pan, PanVertical, Move, Rotate, Select, TriggerVertex }
         private DragMode _dragMode = DragMode.None;
         private Point _lastPointerPos;
 
@@ -702,6 +704,8 @@ void main()
 
                 _selectedInstance = value;
                 RequestNextFrameRendering();
+                CommitScaleGesture();
+                NotifyEditHint();
             }
         }
 
@@ -1308,6 +1312,7 @@ void main()
                 var preservesPreviewGeometry = HasSamePreviewGeometry(previous, value);
                 var version = Interlocked.Increment(ref _nextSceneVersion);
                 Volatile.Write(ref _sceneState, new SceneState(value, version));
+                OnSceneReplacedForEditing();
                 Volatile.Write(ref _lastSuccessfulRenderObservation, null);
 
                 // A retained preview control commonly swaps between models whose selected state has
@@ -1489,6 +1494,10 @@ void main()
                 return;
             }
 
+            // Trigger vertex editing and polygon drawing own the press while they are on offer.
+            if (TryHandleTriggerPress(e, props, pos, ctrl))
+                return;
+
             // A brush with a right-click action (Raise/Lower) keeps the right button for it. Only the
             // right button's own press counts: a left press while the right is held stays a left click.
             if (props.PointerUpdateKind == PointerUpdateKind.RightButtonPressed && !props.IsLeftButtonPressed &&
@@ -1606,6 +1615,9 @@ void main()
             if (_isTilePlacementActive && !_isPlacementActive)
                 UpdateTileHoverCell(pointerPos);
 
+            if (HandleTriggerPointerMoved(pointerPos, (e.KeyModifiers & KeyModifiers.Control) != 0))
+                return;
+
             if (_dragMode == DragMode.None)
                 return;
 
@@ -1680,6 +1692,14 @@ void main()
 
         public void HandlePointerReleased(PointerReleasedEventArgs e)
         {
+            if (_dragMode == DragMode.TriggerVertex)
+            {
+                CommitTriggerVertexDrag();
+                e.Pointer.Capture(null);
+                e.Handled = true;
+                return;
+            }
+
             if (_dragMode == DragMode.Move || _dragMode == DragMode.Rotate)
             {
                 CommitManipulation();
@@ -1751,7 +1771,7 @@ void main()
         /// </summary>
         private void RaiseInstancePicked(Point screenPos)
         {
-            var scene = Volatile.Read(ref _sceneState).Scene;
+            var scene = VisibleScene(Volatile.Read(ref _sceneState).Scene);
             if (scene == null || _viewportWidth <= 0 || _viewportHeight <= 0)
             {
                 InstancePicked?.Invoke(null);
@@ -2026,6 +2046,7 @@ void main()
 
         /// <summary>The instance actually rendered/highlighted for <paramref name="instance"/> right now - its live manipulation preview while a drag is in progress on it, otherwise itself.</summary>
         private InstanceMarker Displayed(InstanceMarker instance) =>
+            _scalePreview != null && _scalePreview.TryGetValue(instance, out var scaled) ? scaled :
             _manipulationPreview != null && ReferenceEquals(instance, _manipulationOriginal) ? _manipulationPreview : instance;
 
         // ----- Place-from-palette -----
@@ -2754,6 +2775,9 @@ void main()
 
         public void HandlePointerWheel(PointerWheelEventArgs e)
         {
+            if (TryScaleSelectionWithWheel(e))
+                return;
+
             // Wheel up (positive delta) zooms IN (shrinks distance) per common convention.
             var factor = (float)Math.Pow(WheelZoomPerNotch, -e.Delta.Y);
             _distance = AreaCameraMath.ClampDistance(_distance * factor, _initialDistance);
@@ -2807,6 +2831,9 @@ void main()
                 return;
             }
 
+            if (HandleTriggerKey(e))
+                return;
+
             if (e.Key == Key.R && _isTilePlacementActive)
             {
                 TileRotateRequested?.Invoke();
@@ -2847,6 +2874,9 @@ void main()
 
             if (TrackPanKey(e.Key, e.KeyModifiers, isDown: false))
                 e.Handled = true;
+
+            if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+                CommitScaleGesture();
         }
 
         // A key released while focus is elsewhere never reaches OnKeyUp, so the view would keep sliding.
@@ -2854,6 +2884,7 @@ void main()
         {
             base.OnLostFocus(e);
             ReleasePanKeys();
+            CommitScaleGesture();
         }
 
         protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
@@ -2889,6 +2920,7 @@ void main()
 
                 _uniformLocations.Clear(); // Locations are per-program; a fresh program invalidates any cached ones.
                 BuildStaticMeshes();
+                InitializeShadows(isOpenGLES);
                 _renderedSceneVersion = -1;
                 _batchedTiles = null;
 
@@ -2954,6 +2986,7 @@ void main()
                         _hasHighlightBuffer = false;
                     }
 
+                    DisposeShadows();
                     _depthPrecisionTarget.Dispose(_gl);
 
                     if (_shaderProgram != 0)
@@ -3018,7 +3051,7 @@ void main()
             // framebuffer, flicker and all.
             _depthPrecisionTarget.BeginFrame(_gl, pixelWidth, pixelHeight);
             var sceneState = Volatile.Read(ref _sceneState);
-            var scene = sceneState.Scene;
+            var scene = VisibleScene(sceneState.Scene);
             var background = BackgroundForScene(scene);
 
             var drawSucceeded = false;
@@ -3373,6 +3406,7 @@ void main()
             _lastView = view;
             _lastProjection = projection;
             _viewProjection = view * projection;
+            RenderShadowMapIfNeeded(scene, aspect);
 
             _gl!.UseProgram(_shaderProgram);
             SetUniformMatrix4("view", view);
@@ -3405,6 +3439,7 @@ void main()
             SetUniformVec2("uvScale", Vector2.One);
             SetUniformVec2("uvOffset", Vector2.Zero);
             SetUniformBool("useTextureAlpha", false);
+            BindShadowUniforms(scene);
 
             DrawTileBatches(HidesCeilings(scene));
 
@@ -3414,6 +3449,7 @@ void main()
             DrawSoundOverlays(scene);
             DrawSelectionHighlight();
             DrawTransformGizmo();
+            DrawTriggerEditing();
             DrawDoorAnchors();
             DrawPlacementGhost();
             DrawSelectedTileCell(scene);

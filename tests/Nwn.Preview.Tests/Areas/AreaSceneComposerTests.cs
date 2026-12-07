@@ -100,6 +100,30 @@ public sealed class AreaSceneComposerTests
     }
 
     [TestMethod]
+    public void LightingCarriesTheShadowFlagForTheCurrentDayNightStateAndTheOpacity()
+    {
+        var resolvers = new AreaSceneResolvers { ResolveTileModel = _ => null };
+        AreaLighting Lighting(bool isNight, bool sun, bool moon, int? opacity)
+        {
+            var root = new JsonGffStruct();
+            root.SetInt("IsNight", GffFieldType.Byte, isNight ? 1 : 0);
+            root.SetInt("SunShadows", GffFieldType.Byte, sun ? 1 : 0);
+            root.SetInt("MoonShadows", GffFieldType.Byte, moon ? 1 : 0);
+            if (opacity is { } value)
+                root.SetInt("ShadowOpacity", GffFieldType.Byte, value);
+            var git = new GitDocument(new JsonGffDocument("GIT ", new JsonGffStruct()));
+            return AreaSceneComposer.Build(new AreDocument(new JsonGffDocument("ARE ", root)), git, null, resolvers).Lighting;
+        }
+
+        Assert.IsTrue(Lighting(isNight: false, sun: true, moon: false, opacity: 80).CastsShadows);
+        Assert.IsFalse(Lighting(isNight: true, sun: true, moon: false, opacity: 80).CastsShadows);
+        Assert.IsTrue(Lighting(isNight: true, sun: false, moon: true, opacity: 80).CastsShadows);
+        Assert.AreEqual(0.8f, Lighting(false, true, false, 80).ShadowOpacity, 1e-5f);
+        Assert.AreEqual(AreaLighting.DefaultShadowOpacity, Lighting(false, true, false, null).ShadowOpacity);
+        Assert.IsFalse(AreaLighting.Default.CastsShadows);
+    }
+
+    [TestMethod]
     public void IncrementalInstanceMarkerRetainsTheFullComposersKindLocalListOrdinal()
     {
         var first = CreatePlaceable("fixture_place_a", 1f, 2f);

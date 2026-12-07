@@ -129,15 +129,19 @@
                       CommandParameter="{Binding}" />
 
               <!-- Branch: name and count. Resource: name with a leading glyph. -->
+              <!-- Names trim rather than run on: a horizontal StackPanel measured them unbounded, so a
+                   long area name drew straight over the resref column beside it. -->
               <TextBlock Grid.Column="1" Classes="name" Text="{Binding Name}"
                          FontWeight="{Binding Weight}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding Name}"
                          IsVisible="{Binding IsBranch}" />
-              <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="7"
-                          IsVisible="{Binding IsResource}">
-                <TextBlock Text="&#x25A1;" FontSize="10" VerticalAlignment="Center"
-                           Foreground="{DynamicResource InkTertiaryBrush}" />
-                <TextBlock Classes="name" Text="{Binding Name}" />
-              </StackPanel>
+              <Grid Grid.Column="1" ColumnDefinitions="Auto,*" IsVisible="{Binding IsResource}">
+                <TextBlock Grid.Column="0" Text="&#x25A1;" FontSize="10" VerticalAlignment="Center"
+                           Margin="0,0,7,0" Foreground="{DynamicResource InkTertiaryBrush}" />
+                <TextBlock Grid.Column="1" Classes="name" Text="{Binding Name}"
+                           VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding Name}" />
+              </Grid>
 
               <!-- The resref sits at the end of the row rather than under the name: one line per
                    resource keeps a long tree scannable, and the monospace still separates it. -->

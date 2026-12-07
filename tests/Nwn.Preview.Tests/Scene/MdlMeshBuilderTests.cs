@@ -87,6 +87,36 @@ public sealed class MdlMeshBuilderTests
         Assert.AreEqual(2f, configured.Meshes[0].Transform.M41);
     }
 
+    [TestMethod]
+    public void TheShadowFlagReachesTheRenderMeshAndDefaultsToCasting()
+    {
+        var caster = Triangle("caster");
+        var noShadow = Triangle("no_shadow");
+        noShadow.CastsShadow = false;
+        caster.Children.Add(noShadow);
+        noShadow.Parent = caster;
+
+        var result = MdlMeshBuilder.Build(new MdlModel { Name = "flags", GeometryRoot = caster }, new MdlMeshBuildOptions());
+
+        Assert.IsTrue(result.Meshes.Single(mesh => mesh.NodeName == "caster").CastsShadow);
+        Assert.IsFalse(result.Meshes.Single(mesh => mesh.NodeName == "no_shadow").CastsShadow);
+    }
+
+    [TestMethod]
+    public void TheAsciiReaderReadsTheShadowLine()
+    {
+        var lines = new[]
+        {
+            "newmodel s", "beginmodelgeom s", "node trimesh a", "  parent NULL", "  shadow 0", "  bitmap t",
+            "  verts 3", "    0 0 0", "    1 0 0", "    0 1 0", "  faces 1", "    0 1 2 1 0 1 2 0",
+            "endnode", "endmodelgeom s"
+        };
+
+        var model = new MdlReader().Parse(System.Text.Encoding.ASCII.GetBytes(string.Join("\n", lines) + "\n"));
+
+        Assert.IsFalse(((MdlTrimeshNode)model.GeometryRoot!).CastsShadow);
+    }
+
     private static MdlTrimeshNode Triangle(string name) => new()
     {
         Name = name,

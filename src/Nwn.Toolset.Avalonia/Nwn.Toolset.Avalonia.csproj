@@ -28,7 +28,9 @@
     <EmbeddedResource Include="Localization/SoundListEnglish.json" />
     <EmbeddedResource Include="Localization/VarTableEnglish.json" />
     <EmbeddedResource Include="Localization/AreaEditorEnglish.json" />
+    <EmbeddedResource Include="Localization/AreaInspectorEnglish.json" />
     <EmbeddedResource Include="Localization/AreaSelectionEnglish.json" />
+    <EmbeddedResource Include="Localization/TileInspectorEnglish.json" />
     <EmbeddedResource Include="Localization/AreaContentsEnglish.json" />
     <EmbeddedResource Include="Localization/PaletteEnglish.json" />
     <EmbeddedResource Include="Localization/PaletteWorkflowEnglish.json" />

@@ -4,45 +4,71 @@
              x:Class="Nwn.Toolset.Avalonia.Areas.AreaInstanceDetailForm"
              x:DataType="areas:IAreaInstanceDetailFormState"
              IsVisible="{Binding ., Converter={x:Static ObjectConverters.IsNotNull}}">
-  <StackPanel Spacing="4">
-    <Grid ColumnDefinitions="60,*" ColumnSpacing="6"
-          IsVisible="{Binding UsesGenericDetailEditor}">
-      <TextBlock Grid.Column="0" Text="{Binding InstanceLabels.Tag}" VerticalAlignment="Center" />
-      <TextBox x:Name="TagInput" Grid.Column="1" Text="{Binding DetailTag, Mode=TwoWay}" />
-    </Grid>
-    <WrapPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.X}" MinWidth="14" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="XInput" Width="100" Value="{Binding DetailX, Mode=TwoWay}" Increment="0.5" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.Y}" MinWidth="14" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="YInput" Width="100" Value="{Binding DetailY, Mode=TwoWay}" Increment="0.5" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.Z}" MinWidth="14" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="ZInput" Width="100" Value="{Binding DetailZ, Mode=TwoWay}" Increment="0.5" />
-      </StackPanel>
-    </WrapPanel>
-    <WrapPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.FacingX}" MinWidth="60" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="FacingXInput" Width="100" Value="{Binding DetailXOrientation, Mode=TwoWay}" Increment="0.1" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.FacingY}" MinWidth="60" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="FacingYInput" Width="100" Value="{Binding DetailYOrientation, Mode=TwoWay}" Increment="0.1" />
-      </StackPanel>
-    </WrapPanel>
-    <WrapPanel IsVisible="{Binding HasTriggerGeometry}">
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.Width}" MinWidth="60" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="WidthInput" Width="100" Value="{Binding DetailTriggerWidth, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
-      </StackPanel>
-      <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,0,8,4">
-        <TextBlock Text="{Binding InstanceLabels.Height}" MinWidth="60" VerticalAlignment="Center" />
-        <NumericUpDown x:Name="HeightInput" Width="100" Value="{Binding DetailTriggerHeight, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
-      </StackPanel>
-    </WrapPanel>
-  </StackPanel>
+  <!-- One caption column and one stretching box column for every row, so each numeric box starts at
+       the same x and takes the width it is given. Three boxes across a 360 px inspector would leave
+       each spinner box under 100 px, which clips "111.730" to "11". Rows that do not apply collapse
+       themselves; each control carries its own bottom margin so a collapsed row leaves no gap. -->
+  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+    <Grid.Styles>
+      <Style Selector="Grid > NumericUpDown">
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="MinWidth" Value="150" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+      </Style>
+      <Style Selector="Grid > TextBlock">
+        <Setter Property="VerticalAlignment" Value="Center" />
+        <Setter Property="Margin" Value="0,0,0,4" />
+      </Style>
+    </Grid.Styles>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="Auto" />
+    </Grid.RowDefinitions>
+
+    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding InstanceLabels.Tag}"
+               IsVisible="{Binding UsesGenericDetailEditor}" />
+    <TextBox x:Name="TagInput" Grid.Row="0" Grid.Column="1" Margin="0,0,0,4"
+             IsVisible="{Binding UsesGenericDetailEditor}" Text="{Binding DetailTag, Mode=TwoWay}" />
+
+    <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding InstanceLabels.X}" />
+    <NumericUpDown x:Name="XInput" Grid.Row="1" Grid.Column="1"
+                   FormatString="0.000" Value="{Binding DetailX, Mode=TwoWay}" Increment="0.5" />
+    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding InstanceLabels.Y}" />
+    <NumericUpDown x:Name="YInput" Grid.Row="2" Grid.Column="1"
+                   FormatString="0.000" Value="{Binding DetailY, Mode=TwoWay}" Increment="0.5" />
+    <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding InstanceLabels.Z}" />
+    <NumericUpDown x:Name="ZInput" Grid.Row="3" Grid.Column="1"
+                   FormatString="0.000" Value="{Binding DetailZ, Mode=TwoWay}" Increment="0.5" />
+
+    <!-- The heading is one angle when the state offers it (the code-behind swaps these on the
+         state's capabilities); the raw vector remains for hosts whose state does not. -->
+    <TextBlock x:Name="FacingXCaption" Grid.Row="4" Grid.Column="0" Text="{Binding InstanceLabels.FacingX}" />
+    <NumericUpDown x:Name="FacingXInput" Grid.Row="4" Grid.Column="1"
+                   Value="{Binding DetailXOrientation, Mode=TwoWay}" Increment="0.1" />
+    <TextBlock x:Name="FacingYCaption" Grid.Row="5" Grid.Column="0" Text="{Binding InstanceLabels.FacingY}" />
+    <NumericUpDown x:Name="FacingYInput" Grid.Row="5" Grid.Column="1"
+                   Value="{Binding DetailYOrientation, Mode=TwoWay}" Increment="0.1" />
+    <TextBlock x:Name="FacingDegreesCaption" Grid.Row="6" Grid.Column="0" IsVisible="False"
+               x:DataType="areas:IAreaInstanceFacingState" Text="{Binding FacingLabel}" />
+    <NumericUpDown x:Name="FacingDegreesInput" Grid.Row="6" Grid.Column="1" IsVisible="False"
+                   x:DataType="areas:IAreaInstanceFacingState"
+                   FormatString="0.0##" Value="{Binding DetailFacingDegrees, Mode=TwoWay}" Increment="1"
+                   Minimum="-100000" Maximum="100000" />
+
+    <TextBlock Grid.Row="7" Grid.Column="0" Text="{Binding InstanceLabels.Width}"
+               IsVisible="{Binding HasTriggerGeometry}" />
+    <NumericUpDown x:Name="WidthInput" Grid.Row="7" Grid.Column="1" IsVisible="{Binding HasTriggerGeometry}"
+                   FormatString="0.000" Value="{Binding DetailTriggerWidth, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
+    <TextBlock Grid.Row="8" Grid.Column="0" Text="{Binding InstanceLabels.Height}"
+               IsVisible="{Binding HasTriggerGeometry}" />
+    <NumericUpDown x:Name="HeightInput" Grid.Row="8" Grid.Column="1" IsVisible="{Binding HasTriggerGeometry}"
+                   FormatString="0.000" Value="{Binding DetailTriggerHeight, Mode=TwoWay}" Increment="0.5" Minimum="0.1" />
+  </Grid>
 </UserControl>

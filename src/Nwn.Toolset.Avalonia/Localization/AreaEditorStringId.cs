@@ -23,4 +23,8 @@ public enum AreaEditorStringId
     DragFacing,
     DragMoved,
     DragTurned,
+    ScaleReadout,
+    ScaleHint,
+    TriggerEditHint,
+    TriggerDrawHint,
 }

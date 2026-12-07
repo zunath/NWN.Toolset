@@ -41,5 +41,16 @@ public partial class PaletteEntryRow : ObservableObject
 
     partial void OnPreviewChanged(Bitmap? value) => OnPropertyChanged(nameof(HasPreview));
 
-    public string Glyph => string.IsNullOrWhiteSpace(Name) ? "?" : Name.Trim()[..1].ToUpperInvariant();
+    /// <summary>
+    /// The letter drawn in place of a thumbnail: the name's first letter or digit, so a bracketed
+    /// label such as "(Eraser)" shows "E" rather than its opening bracket.
+    /// </summary>
+    public string Glyph
+    {
+        get
+        {
+            var first = Name?.FirstOrDefault(char.IsLetterOrDigit) ?? default;
+            return first == default ? "?" : char.ToUpperInvariant(first).ToString();
+        }
+    }
 }

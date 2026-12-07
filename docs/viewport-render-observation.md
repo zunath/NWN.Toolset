@@ -41,3 +41,15 @@ normal Authoring36 and Preview37 dependencies; Avalonia45 remains immutable.
 The full shared Avalonia regression suite passes 57/57 with zero skips for this
 change (`artifacts/qualification/ui46-model-observation/results/ui46-model-observation-full.trx`).
 Real OpenGL model observation and packaged host adoption remain separate gates.
+
+## Shadows
+
+`AreaViewportControl.ShowShadows` (persisted as `AreaViewportDisplaySettings.ShowShadows`, off by
+default) draws one directional shadow from the renderer's single fixed light, the same vector its
+diffuse term uses. A 2048 depth map is fitted to the part of the area the camera can see and is
+re-rendered only when the scene, ceiling visibility, the fitted region, a drag preview, resolved
+materials or a playing idle animation change; `ShadowPassCount` exposes how often. Shadows need the
+area's own `SunShadows`/`MoonShadows` for its current day/night state and are darkened by
+`ShadowOpacity`. `ShadowsSupported` is false when the GL context cannot build the pass, and
+`ShadowsActive` reports whether the last frame drew with shadows. These are submitted-work signals
+like the observation above, not a pixel-level guarantee; no headless GL check of the pass exists.

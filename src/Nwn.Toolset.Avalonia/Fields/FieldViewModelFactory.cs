@@ -38,6 +38,13 @@ public static class FieldViewModelFactory
             EditorKind.Float => new FloatFieldViewModel(descriptor, context),
             EditorKind.Check => new CheckFieldViewModel(descriptor, context),
             EditorKind.Color => new ColorFieldViewModel(descriptor, context),
+            EditorKind.BitToggle => new BitToggleFieldViewModel(descriptor, context),
+            EditorKind.Slider => new SliderFieldViewModel(descriptor, context),
+            EditorKind.FixedChoices => new DropdownFieldViewModel(
+                descriptor, context,
+                (descriptor.Choices ?? Array.Empty<FieldChoice>())
+                    .Select(choice => new LookupOption(choice.Value, choice.Label, ShowId: false))
+                    .ToArray()),
             EditorKind.LocString => new LocStringFieldViewModel(descriptor, context),
             EditorKind.TwoDaDropdown => new DropdownFieldViewModel(
                 descriptor, context, lookupOptions?.Invoke(descriptor.LookupKey) ?? Array.Empty<LookupOption>()),

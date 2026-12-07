@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using System.ComponentModel;
 using Avalonia;
 using Avalonia.Controls;
@@ -12,7 +13,11 @@ public sealed class AreaInstanceDetailFormTests
     [TestMethod]
     public async Task ExistingDetailFieldsBindToEitherHostAndFollowSelectionReplacement()
     {
-        var state = new HostState { DetailTag = "first", DetailX = 2, DetailTriggerWidth = 3, HasTriggerGeometry = true };
+        var state = new HostState
+        {
+            DetailTag = "first", DetailX = 2, DetailTriggerWidth = 3, DetailTriggerHeight = 73.3084411621094,
+            HasTriggerGeometry = true,
+        };
         await GraphTestRuntime.RunAsync(() => new AreaInstanceDetailForm { DataContext = state }, window =>
         {
             var form = (AreaInstanceDetailForm)window.Content!;
@@ -29,6 +34,8 @@ public sealed class AreaInstanceDetailFormTests
             Assert.AreEqual("first", form.FindControl<TextBox>("TagInput")!.Text);
             Assert.AreEqual(2m, form.FindControl<NumericUpDown>("XInput")!.Value);
             Assert.AreEqual(3m, form.FindControl<NumericUpDown>("WidthInput")!.Value);
+            // A drawn trigger's size is a raw float; it reads to the millimetre like the position.
+            Assert.AreEqual("73.308", form.FindControl<NumericUpDown>("HeightInput")!.FindDescendantOfType<TextBox>()!.Text);
             form.FindControl<TextBox>("TagInput")!.Text = "edited";
             form.FindControl<NumericUpDown>("XInput")!.Value = 7.5m;
             form.FindControl<NumericUpDown>("FacingYInput")!.Value = 0.5m;

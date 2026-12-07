@@ -15,11 +15,55 @@
        shown is the one thing the tab cannot say, so it leads the status line at the bottom. -->
   <Grid RowDefinitions="Auto,*,Auto">
 
-    <Grid Grid.Row="0" RowDefinitions="Auto,Auto" Margin="8,8,8,6" IsVisible="{Binding HasArea}">
+    <Grid Grid.Row="0" RowDefinitions="Auto,Auto,Auto" Margin="8,8,8,6" IsVisible="{Binding HasArea}">
       <TextBox Grid.Row="0" Text="{Binding Filter}" Watermark="{Binding SearchWatermark}" />
+      <!-- One chip per kind the area has objects of, plus All. A chip narrows the list (combinable with
+           the search above and with each other); its eye hides that kind in the map. -->
+      <ItemsControl Grid.Row="1" Margin="0,6,0,0" ItemsSource="{Binding KindChips}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.Styles>
+          <Style Selector="Border.chip">
+            <Setter Property="Background" Value="{DynamicResource PanelRaisedBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource RuleBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+          </Style>
+          <Style Selector="Border.chip.selected">
+            <Setter Property="Background" Value="{DynamicResource AccentDimBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AccentBorderBrush}" />
+          </Style>
+          <Style Selector="Border.chip Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="8,2" />
+            <Setter Property="MinHeight" Value="20" />
+            <Setter Property="FontSize" Value="11.5" />
+          </Style>
+        </ItemsControl.Styles>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="panels:AreaContentsKindChipViewModel">
+            <Border Classes="chip" Classes.selected="{Binding IsSelected}">
+              <StackPanel Orientation="Horizontal">
+                <Button Content="{Binding Text}" ToolTip.Tip="{Binding FilterTooltip}"
+                        Command="{Binding $parent[ItemsControl].((panels:AreaContentsViewModel)DataContext).ToggleKindFilterCommand}"
+                        CommandParameter="{Binding}" />
+                <Button IsVisible="{Binding HasEye}" Content="{Binding EyeGlyph}" ToolTip.Tip="{Binding EyeTooltip}"
+                        Padding="4,2,8,2"
+                        Command="{Binding $parent[ItemsControl].((panels:AreaContentsViewModel)DataContext).ToggleKindHiddenCommand}"
+                        CommandParameter="{Binding}" />
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
       <!-- Grouping is a choice with consequences, not a display toggle: each option's tooltip says
            what it is for. Name is the default; see AreaContentsGrouping. -->
-      <Grid Grid.Row="1" ColumnDefinitions="Auto,*" Margin="0,6,0,0" ColumnSpacing="6">
+      <Grid Grid.Row="2" ColumnDefinitions="Auto,*" Margin="0,2,0,0" ColumnSpacing="6">
         <TextBlock Grid.Column="0" Classes="label" VerticalAlignment="Center" Text="{Binding GroupByLabel}" />
         <ComboBox Grid.Column="1" HorizontalAlignment="Stretch"
                   ItemsSource="{Binding GroupingOptions}"
@@ -50,6 +94,9 @@
             <Grid.ContextMenu>
               <ContextMenu>
                 <MenuItem Header="{Binding OpenPropertiesLabel}" Click="OnOpenPropertiesClick" />
+                <MenuItem Tag="focus" Click="OnFocusClick" />
+                <MenuItem Tag="duplicate" Click="OnDuplicateClick" />
+                <MenuItem Tag="delete" Click="OnDeleteClick" />
               </ContextMenu>
             </Grid.ContextMenu>
 

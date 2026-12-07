@@ -45,6 +45,36 @@ namespace Nwn.Authoring.Documents.Native
             entry.SetString("Comment", GffFieldType.CExoString, value);
 
         /// <summary>
+        /// Reads the comment paired with the instance at <paramref name="index"/> of a list, or an
+        /// empty string when the comment list has no aligned entry.
+        /// </summary>
+        public string GetCommentAt(string listFieldName, int index)
+        {
+            var entries = Root.GetOrNull(listFieldName)?.Elements;
+            return entries != null && index >= 0 && index < entries.Count
+                ? GetComment(entries[index]) ?? string.Empty
+                : string.Empty;
+        }
+
+        /// <summary>
+        /// Sets the comment paired with the instance at <paramref name="index"/>, padding a short
+        /// comment list with blank rows first. Does nothing when the text already matches, and never
+        /// creates a row just to store an empty comment, so a no-op edit leaves the file untouched.
+        /// </summary>
+        public void SetCommentAt(string listFieldName, ResourceType type, int index, string text)
+        {
+            ArgumentNullException.ThrowIfNull(text);
+            if (GetCommentAt(listFieldName, index) == text)
+                return;
+
+            var list = GetOrCreateList(listFieldName);
+            while (list.Elements!.Count <= index)
+                list.InsertElement(list.Elements.Count, CreateBlankComment(type));
+
+            SetComment(list.Elements[index], text);
+        }
+
+        /// <summary>
         /// Inserts an empty comment row at the same index as a newly placed GIT instance.
         /// </summary>
         public void InsertBlankComment(

@@ -92,6 +92,57 @@ public partial class AreaInstanceSectionViewModel : AreaInstanceDetailState, IDi
     [ObservableProperty]
     private PaletteBrowserViewModel? _activePaletteBrowser;
 
+    private string _detailComment = string.Empty;
+
+    /// <summary>
+    /// The selected instance's Aurora comment, kept in the area's GIC document at the same list
+    /// index. Assigning runs one host transaction; the GIC edit joins the GIT undo history (the
+    /// area edit session runs instance edits with the GIC as a related session), so undo reverts
+    /// it with the instance edits around it.
+    /// </summary>
+    public string DetailComment
+    {
+        get => _detailComment;
+        set
+        {
+            value ??= string.Empty;
+            if (value == _detailComment)
+                return;
+
+            if (SelectedRow is not { } row)
+                return;
+
+            var index = row.Index;
+            var applied = _runEdit(
+                _texts.Get(AreaPropertiesStringId.EditComment, Title),
+                () => new GicDocument(_gicSession.Document)
+                    .SetCommentAt(_listFieldName, _blueprintType, index, value));
+            if (!applied)
+            {
+                LoadComment();
+                return;
+            }
+
+            _detailComment = value;
+            OnPropertyChanged();
+        }
+    }
+
+    public string CommentLabel => _texts.Get(AreaPropertiesStringId.CommentHeader);
+    public string TemplateLabel => _texts.Get(AreaPropertiesStringId.DetailTemplate);
+
+    private void LoadComment()
+    {
+        var text = SelectedRow is { } row
+            ? new GicDocument(_gicSession.Document).GetCommentAt(_listFieldName, row.Index)
+            : string.Empty;
+        if (text == _detailComment)
+            return;
+
+        _detailComment = text;
+        OnPropertyChanged(nameof(DetailComment));
+    }
+
     public string AddLabel => _texts.Get(AreaPropertiesStringId.AddInstance);
     public string DuplicateLabel => _texts.Get(AreaPropertiesStringId.DuplicateInstance);
     public string DeleteLabel => _texts.Get(AreaPropertiesStringId.DeleteInstance);
@@ -113,7 +164,10 @@ public partial class AreaInstanceSectionViewModel : AreaInstanceDetailState, IDi
                 host.Texts.Get(AreaPropertiesStringId.EditTag, title),
                 host.Texts.Get(AreaPropertiesStringId.EditMove, title),
                 host.Texts.Get(AreaPropertiesStringId.EditRotate, title),
-                host.Texts.Get(AreaPropertiesStringId.EditResize, title)))
+                host.Texts.Get(AreaPropertiesStringId.EditResize, title))
+            {
+                Transform = host.Texts.Get(AreaPropertiesStringId.EditTransform, title),
+            })
     {
         Title = title;
         _host = host;
@@ -226,12 +280,14 @@ public partial class AreaInstanceSectionViewModel : AreaInstanceDetailState, IDi
             ? Rows[selectedIndex.Value]
             : null;
 
+        LoadComment();
         RowsRefreshed?.Invoke();
     }
 
     partial void OnSelectedRowChanged(InstanceRow? value)
     {
         HasSelection = value != null;
+        LoadComment();
         var element = value != null ? GetElement(value.Index) : null;
         if (element == null)
         {
@@ -718,5 +774,14 @@ public partial class AreaInstanceSectionViewModel : AreaInstanceDetailState, IDi
         texts.Get(AreaPropertiesStringId.DetailFacingX),
         texts.Get(AreaPropertiesStringId.DetailFacingY),
         texts.Get(AreaPropertiesStringId.DetailWidth),
-        texts.Get(AreaPropertiesStringId.DetailHeight));
+        texts.Get(AreaPropertiesStringId.DetailHeight))
+    {
+        Facing = texts.Get(AreaPropertiesStringId.DetailFacing),
+        Transform = texts.Get(AreaPropertiesStringId.TransformHeader),
+        Scale = texts.Get(AreaPropertiesStringId.TransformScale),
+        ScaleLock = texts.Get(AreaPropertiesStringId.TransformScaleLock),
+        Rotate = texts.Get(AreaPropertiesStringId.TransformRotate),
+        Translate = texts.Get(AreaPropertiesStringId.TransformTranslate),
+        ResetTransform = texts.Get(AreaPropertiesStringId.TransformReset),
+    };
 }

@@ -18,8 +18,38 @@ public partial class AreaContentsViewModel : ObservableObject
     private AreaContentsIdentity? _forcedVisible;
     private AreaContentsNodeViewModel? _pendingRowReveal;
     private bool _syncingSelection;
+    private readonly HashSet<ModuleResourceType> _kindFilter = new();
+    private readonly HashSet<ModuleResourceType> _hiddenKinds = new();
+    private AreaContentsKindChipViewModel? _allChip;
 
     public event Action? RowRevealRequested;
+
+    /// <summary>Raised when the user hides or shows a kind in the map, after the host's visibility actions were told.</summary>
+    public event Action<ModuleResourceType, bool>? KindHiddenChanged;
+
+    /// <summary>The filter chips: All first, then one per kind the current area has objects of. Empty without an area.</summary>
+    public ObservableCollection<AreaContentsKindChipViewModel> KindChips { get; } = new();
+
+    /// <summary>The kinds currently hidden in the map. Remembered across areas for the session; the host decides about persistence.</summary>
+    public IReadOnlySet<ModuleResourceType> HiddenKinds => _hiddenKinds;
+
+    /// <summary>Whether the host can duplicate rows (it implements <see cref="IAreaContentsEditActions"/>).</summary>
+    /// <summary>Localized labels for the row context menu items added beside Open properties.</summary>
+    public AreaContentsRowMenuTexts RowMenuTexts => new(
+        _texts.Get(AreaContentsStringId.FocusRow),
+        _texts.Get(AreaContentsStringId.DuplicateRow),
+        _texts.Get(AreaContentsStringId.DeleteRow));
+
+    public bool CanDuplicate => _actions is IAreaContentsEditActions;
+
+    /// <summary>
+    /// Builds the menu an object row opens: the host's own map selection menu, so a row offers
+    /// exactly what right-clicking the object in the map does. The row is selected first, which
+    /// selects the object in the map, so the menu acts on it. Called once per open; the host may
+    /// release whatever the menu holds when it closes. Unset, object rows keep the row menu
+    /// (Open properties, Focus, Duplicate, Delete), which group rows always use.
+    /// </summary>
+    public Func<global::Avalonia.Controls.ContextMenu?>? CreateSelectionMenu { get; set; }
     public ObservableCollection<AreaContentsNodeViewModel> Rows { get; } = new();
     public IReadOnlyList<AreaContentsGroupingOption> GroupingOptions { get; }
 
@@ -77,6 +107,8 @@ public partial class AreaContentsViewModel : ObservableObject
         _snapshot = snapshot;
         _actions = actions;
         AreaResRef = snapshot?.AreaResRef ?? string.Empty;
+        OnPropertyChanged(nameof(CanDuplicate));
+        RebuildChips();
 
         if (areaChanged)
         {
@@ -89,6 +121,75 @@ public partial class AreaContentsViewModel : ObservableObject
         Rebuild();
     }
 
+    /// <summary>
+    /// Follows a selection made outside the panel, such as a pick in the map: selects the object's
+    /// row and opens its group, or clears the row selection when nothing, a tile, or an object the
+    /// filter hides is selected. Unlike <see cref="Reveal"/> it never clears the filter or the kind
+    /// chips, and it never calls back into the host.
+    /// </summary>
+    public void FollowSelection(AreaContentsIdentity? identity)
+    {
+        if (identity is not { } target)
+        {
+            SetSelectionQuietly(null);
+            return;
+        }
+
+        if (SelectedRow is { Kind: AreaContentsNodeKind.Instance } current && current.Identities.Contains(target))
+            return;
+
+        var path = new List<AreaContentsNodeViewModel>();
+        bool Find() => _roots.Any(root => TryFindPath(
+            root,
+            node => node.Kind == AreaContentsNodeKind.Instance && node.Identities.Contains(target),
+            path));
+
+        if (!Find())
+        {
+            // A large group realizes only its first members; ask for this one and look again. The
+            // rebuild reselects the old row, which must not send the map back to it.
+            _forcedVisible = target;
+            _syncingSelection = true;
+            try
+            {
+                Rebuild();
+            }
+            finally
+            {
+                _syncingSelection = false;
+            }
+
+            path.Clear();
+            if (!Find())
+            {
+                SetSelectionQuietly(null);
+                return;
+            }
+        }
+
+        foreach (var ancestor in path.Take(path.Count - 1))
+            ancestor.IsExpanded = true;
+        PublishVisibleRows();
+        SetSelectionQuietly(path[^1]);
+        _pendingRowReveal = SelectedRow;
+        RowRevealRequested?.Invoke();
+    }
+
+    private void SetSelectionQuietly(AreaContentsNodeViewModel? row)
+    {
+        if (ReferenceEquals(SelectedRow, row))
+            return;
+        _syncingSelection = true;
+        try
+        {
+            SelectedRow = row;
+        }
+        finally
+        {
+            _syncingSelection = false;
+        }
+    }
+
     public void Reveal(AreaContentsIdentity identity)
     {
         _forcedVisible = identity;
@@ -96,6 +197,9 @@ public partial class AreaContentsViewModel : ObservableObject
 
         try
         {
+            // A kind chip that excludes the object would leave nothing to reveal.
+            if (_kindFilter.Count > 0 && !_kindFilter.Contains(identity.ResourceType))
+                ClearKindFilter(rebuild: false);
             if (!string.IsNullOrWhiteSpace(Filter))
                 Filter = string.Empty;
             else
@@ -165,6 +269,8 @@ public partial class AreaContentsViewModel : ObservableObject
         foreach (var section in _snapshot.Sections)
         {
             total += section.Entries.Count;
+            if (_kindFilter.Count > 0 && !_kindFilter.Contains(section.ResourceType))
+                continue;
             var entries = Matching(section).ToList();
             matched += entries.Count;
             _roots.Add(BuildKindNode(section, entries));
@@ -183,7 +289,112 @@ public partial class AreaContentsViewModel : ObservableObject
 
         StatusMessage = HasFilter
             ? _texts.Get(AreaContentsStringId.StatusMatches, AreaResRef, matched, total, Filter.Trim())
-            : _texts.Get(AreaContentsStringId.StatusObjects, AreaResRef, total);
+            : _kindFilter.Count > 0
+                ? _texts.Get(AreaContentsStringId.StatusKindFilter, AreaResRef, matched, total)
+                : _texts.Get(AreaContentsStringId.StatusObjects, AreaResRef, total);
+    }
+
+    private void RebuildChips()
+    {
+        KindChips.Clear();
+        _allChip = null;
+        if (_snapshot is null)
+            return;
+
+        var present = _snapshot.Sections.Where(section => section.Entries.Count > 0).ToList();
+        _kindFilter.IntersectWith(present.Select(section => section.ResourceType));
+        if (present.Count == 0)
+            return;
+
+        _allChip = new AreaContentsKindChipViewModel(
+            null, _texts.Get(AreaContentsStringId.AllKinds), _snapshot.Sections.Sum(section => section.Entries.Count),
+            _texts.Get(AreaContentsStringId.AllKindsTooltip), string.Empty)
+        { IsSelected = _kindFilter.Count == 0 };
+        KindChips.Add(_allChip);
+        foreach (var section in present)
+        {
+            KindChips.Add(new AreaContentsKindChipViewModel(
+                section.ResourceType, section.Title, section.Entries.Count,
+                _texts.Get(AreaContentsStringId.FilterKindTooltip, section.Title),
+                EyeTooltip(section.Title, hidden: _hiddenKinds.Contains(section.ResourceType)))
+            {
+                IsSelected = _kindFilter.Contains(section.ResourceType),
+                IsHidden = _hiddenKinds.Contains(section.ResourceType)
+            });
+        }
+    }
+
+    private string EyeTooltip(string title, bool hidden) => _texts.Get(
+        hidden ? AreaContentsStringId.ShowKindTooltip : AreaContentsStringId.HideKindTooltip, title);
+
+    private void ClearKindFilter(bool rebuild)
+    {
+        _kindFilter.Clear();
+        foreach (var chip in KindChips)
+            chip.IsSelected = chip.ResourceType == null;
+        if (rebuild)
+            Rebuild();
+    }
+
+    /// <summary>Clears the kind filter so every kind shows (the "All" chip).</summary>
+    [RelayCommand]
+    private void ShowAllKinds() => ClearKindFilter(rebuild: true);
+
+    /// <summary>Adds the chip's kind to the filter, or removes it when already there; no chips selected means All.</summary>
+    [RelayCommand]
+    private void ToggleKindFilter(AreaContentsKindChipViewModel? chip)
+    {
+        if (chip?.ResourceType is not { } type)
+        {
+            ClearKindFilter(rebuild: true);
+            return;
+        }
+
+        if (!_kindFilter.Add(type))
+            _kindFilter.Remove(type);
+        foreach (var each in KindChips)
+            each.IsSelected = each.ResourceType is { } kind ? _kindFilter.Contains(kind) : _kindFilter.Count == 0;
+        Rebuild();
+    }
+
+    /// <summary>Hides or shows the chip's kind in the map through the host.</summary>
+    [RelayCommand]
+    private void ToggleKindHidden(AreaContentsKindChipViewModel? chip)
+    {
+        if (chip?.ResourceType is { } type)
+            SetKindHidden(type, !_hiddenKinds.Contains(type));
+    }
+
+    /// <summary>
+    /// Records a kind as hidden or shown and tells the host. A host restoring remembered state calls this
+    /// after <see cref="SetContents"/>; the call is a no-op when nothing changes.
+    /// </summary>
+    public void SetKindHidden(ModuleResourceType type, bool hidden)
+    {
+        if (hidden ? !_hiddenKinds.Add(type) : !_hiddenKinds.Remove(type))
+            return;
+        foreach (var chip in KindChips.Where(chip => chip.ResourceType == type))
+        {
+            chip.IsHidden = hidden;
+            chip.EyeTooltip = EyeTooltip(chip.Label, hidden);
+        }
+
+        (_actions as IAreaContentsVisibilityActions)?.SetKindHidden(type, hidden);
+        KindHiddenChanged?.Invoke(type, hidden);
+    }
+
+    [RelayCommand]
+    private void FocusSelected()
+    {
+        if (SelectedRow is { Kind: AreaContentsNodeKind.Instance, Identities.Count: > 0 } row)
+            _actions?.Frame(row.Identities[0]);
+    }
+
+    [RelayCommand]
+    private void DuplicateSelected()
+    {
+        if (SelectedRow is { IsDeletable: true } row && _actions is IAreaContentsEditActions edit)
+            edit.Duplicate(row.Identities);
     }
 
     private IEnumerable<AreaContentsEntry> Matching(AreaContentsSection section)
@@ -287,7 +498,7 @@ public partial class AreaContentsViewModel : ObservableObject
         int depth,
         bool leadWithName)
     {
-        var position = $"{entry.Position.X:0.0}, {entry.Position.Y:0.0}";
+        var position = $"{entry.Position.X:0.000}, {entry.Position.Y:0.000}";
         return new AreaContentsNodeViewModel(
             AreaContentsNodeKind.Instance,
             entry.ResourceType,
